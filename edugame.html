@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>QuestBoard 智币棋盘 · 桌游冒险学习乐园</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* 表面与描边 */
+      --cream: #FAF6EE;
+      --paper: #FFFDF9;
+      --sand: #F3EAD8;
+      --ink: #1E2433;
+      --muted: #5C6475;
+
+      /* 主题与语义色 */
+      --terra: #E76F51;
+      --terra-soft: #FDECE7;
+      --teal: #2A9D8F;
+      --teal-soft: #E5F5F2;
+      --gold: #F4B942;
+      --gold-soft: #FFF6DC;
+      --plum: #7C5CBF;
+      --plum-soft: #F2ECFA;
+      --amber-hist: #D97B3E;
+      --amber-hist-soft: #FDEFE5;
+      --danger: #D64545;
+      --danger-soft: #FDECEC;
+
+      /* 当前动态科目主题 */
+      --subj-color: #2A9D8F;
+      --subj-soft: #E5F5F2;
+
+      /* 圆角、硬阴影与字体 */
+      --radius-card: 18px;
+      --radius-btn: 14px;
+      --radius-pill: 9999px;
+      --shadow-card: 4px 4px 0 #1E2433;
+      --shadow-btn: 3px 3px 0 #1E2433;
+      --font-main: "Fredoka", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: var(--cream);
+      background-image: radial-gradient(rgba(30, 36, 51, 0.11) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      font-family: var(--font-main);
+      min-height: 100vh;
+    }
+
+    /* 手账硬边框卡片 */
+    .qb-card {
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .qb-card-sm {
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .qb-pill {
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-pill);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* 物理按压手感按钮 */
+    .qb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 700;
+      border: 2px solid var(--ink);
+      border-radius: var(--radius-btn);
+      box-shadow: var(--shadow-btn);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .qb-btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+    .qb-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .qb-btn-paper { background: var(--paper); color: var(--ink); }
+    .qb-btn-paper:hover:not(:disabled) { background: var(--sand); }
+    .qb-btn-teal { background: var(--teal); color: #FFFDF9; }
+    .qb-btn-gold { background: var(--gold); color: var(--ink); }
+    .qb-btn-terra { background: var(--terra); color: #FFFDF9; }
+    .qb-btn-plum { background: var(--plum); color: #FFFDF9; }
+    .qb-btn-danger { background: var(--danger); color: #FFFDF9; }
+    .qb-btn-sand { background: var(--sand); color: var(--ink); }
+    .qb-btn-subj { background: var(--subj-color); color: #FFFDF9; }
+
+    /* 答题选项按钮 */
+    .qb-option {
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      cursor: pointer;
+    }
+    .qb-option:hover:not(:disabled) { background: var(--sand); }
+    .qb-option:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+    .qb-option.selected {
+      background: var(--gold-soft);
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px var(--gold), 3px 3px 0 var(--ink);
+    }
+    .qb-option.correct {
+      background: var(--teal-soft) !important;
+      border-color: var(--ink) !important;
+      color: #134E4A !important;
+    }
+    .qb-option.wrong {
+      background: var(--danger-soft) !important;
+      border-color: var(--ink) !important;
+      color: #7F1D1D !important;
+      animation: qbShake 0.35s ease;
+    }
+    .qb-option.eliminated {
+      opacity: 0.35;
+      text-decoration: line-through;
+      pointer-events: none;
+    }
+
+    @keyframes qbShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes qbPop {
+      0% { transform: scale(0.9); opacity: 0; }
+      75% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: qbPop 0.22s ease both; }
+
+    @keyframes coinBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.24); }
+      100% { transform: scale(1); }
+    }
+    .coin-bump { animation: coinBump 0.32s ease; }
+
+    .flying-coin {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transition: transform 0.65s cubic-bezier(0.22, 0.88, 0.35, 1), opacity 0.65s ease;
+    }
+
+    /* 委托板软木公告板背景 */
+    .cork-board {
+      background-color: #E2C799;
+      background-image:
+        radial-gradient(rgba(120, 80, 35, 0.14) 1px, transparent 1px),
+        radial-gradient(rgba(255, 245, 220, 0.22) 1px, transparent 1px);
+      background-size: 16px 16px;
+      background-position: 0 0, 8px 8px;
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: inset 0 0 0 6px #CFA972, 6px 6px 0 var(--ink);
+    }
+
+    .quest-stamp {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      border: 3px solid var(--teal);
+      color: var(--teal);
+      font-weight: 900;
+      font-size: 13px;
+      padding: 2px 10px;
+      border-radius: 8px;
+      transform: rotate(-12deg);
+      background: rgba(255, 253, 249, 0.9);
+      pointer-events: none;
+    }
+
+    /* 盲盒头像框 */
+    .frame-none { box-shadow: 0 0 0 2px var(--ink); }
+    .frame-teal { box-shadow: 0 0 0 3px #2A9D8F, 0 0 0 5px var(--ink); }
+    .frame-terra { box-shadow: 0 0 0 3px #E76F51, 0 0 0 5px var(--ink); }
+    .frame-plum { box-shadow: 0 0 0 3px #7C5CBF, 0 0 0 5px var(--ink); }
+    .frame-gold { box-shadow: 0 0 0 3px #F4B942, 0 0 0 5px var(--ink); }
+    .frame-rainbow {
+      background: linear-gradient(135deg, #F4B942, #E76F51, #7C5CBF, #2A9D8F);
+      padding: 3px;
+      border: 2px solid var(--ink);
+    }
+
+    /* 棋盘 2048 暖手账配色 */
+    .t-2 { background: #FFFDF9; color: #1E2433; }
+    .t-4 { background: #F3EAD8; color: #1E2433; }
+    .t-8 { background: #FDECE7; color: #9A3412; }
+    .t-16 { background: #F4B942; color: #1E2433; }
+    .t-32 { background: #E76F51; color: #FFFDF9; }
+    .t-64 { background: #D97B3E; color: #FFFDF9; }
+    .t-128 { background: #2A9D8F; color: #FFFDF9; }
+    .t-256 { background: #7C5CBF; color: #FFFDF9; }
+    .t-512 { background: #1E2433; color: #F4B942; }
+    .t-1024 { background: #D64545; color: #FFFDF9; }
+    .t-2048 { background: #F4B942; color: #1E2433; border: 3px solid #1E2433; }
+
+    canvas.qb-canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 移动端底部安全区 */
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      .mobile-dock { padding-bottom: env(safe-area-inset-bottom); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部常驻单行导航栏 -->
+  <header class="sticky top-0 z-40 px-3 sm:px-5 pt-2.5 pb-1">
+    <div class="max-w-[1380px] mx-auto bg-[#FFFDF9] border-[2.5px] border-[#1E2433] rounded-2xl shadow-[4px_4px_0_#1E2433] px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <!-- 左侧 Logo -->
+      <a href="#/learn" class="flex items-center gap-2 shrink-0 group">
+        <div class="w-9 h-9 rounded-xl bg-[#F4B942] border-2 border-[#1E2433] shadow-[2px_2px_0_#1E2433] flex items-center justify-center group-hover:rotate-6 transition-transform">
+          <!-- 手绘风双点/六点骰子 SVG -->
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#FFFDF9" stroke="#1E2433" stroke-width="2.2"/>
+            <circle cx="8" cy="8" r="2" fill="#E76F51"/>
+            <circle cx="16" cy="8" r="2" fill="#1E2433"/>
+            <circle cx="8" cy="12" r="2" fill="#1E2433"/>
+            <circle cx="16" cy="12" r="2" fill="#1E2433"/>
+            <circle cx="8" cy="16" r="2" fill="#1E2433"/>
+            <circle cx="16" cy="16" r="2" fill="#2A9D8F"/>
+          </svg>
+        </div>
+        <div class="leading-none">
+          <div class="font-black text-base tracking-tight text-[#1E2433]">QUESTBOARD</div>
+          <div class="hidden sm:block text-[10px] font-bold text-[#5C6475] tracking-wider mt-0.5">智币棋盘</div>
+        </div>
+      </a>
+
+      <!-- 桌面端中部一级导航 -->
+      <nav class="hidden md:flex items-center gap-1" id="desktop-nav">
+        <a href="#/queue" data-route="queue" class="d-nav px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">队列</a>
+        <a href="#/learn" data-route="learn" class="d-nav px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">课程</a>
+        <a href="#/quests" data-route="quests" class="d-nav relative px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">
+          委托板
+          <span id="nav-quest-dot" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#E76F51] border-2 border-[#1E2433] text-[9px] font-black text-white flex items-center justify-center">!</span>
+        </a>
+        <a href="#/exam" data-route="exam" class="d-nav px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">组卷</a>
+        <a href="#/arcade" data-route="arcade" class="d-nav px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">游乐厅</a>
+        <a href="#/ranking" data-route="ranking" class="d-nav px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">排行</a>
+        <a href="#/admin" data-route="admin" id="nav-admin-link" class="d-nav hidden px-3 py-1.5 rounded-full text-sm font-bold border-2 border-transparent text-[#1E2433] hover:bg-[#F3EAD8]">后台</a>
+      </nav>
+
+      <!-- 右侧核心状态胶囊 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- 数据模式徽章 -->
+        <span id="header-mode-badge" class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border-2 border-[#1E2433] bg-[#F3EAD8] text-[10px] font-black text-[#1E2433]">💾 本地独立账号</span>
+
+        <!-- 金币钱包 -->
+        <div id="header-coin-target" class="qb-pill bg-[#F4B942] px-2.5 sm:px-3 py-1 flex items-center gap-1 text-xs sm:text-sm font-black text-[#1E2433]">
+          <span>🪙</span>
+          <span id="header-coins">50</span>
+        </div>
+
+        <!-- 连胜火焰 -->
+        <div class="qb-pill bg-[#FDECE7] px-2.5 py-1 flex items-center gap-1 text-xs sm:text-sm font-black text-[#E76F51]">
+          <span>🔥</span>
+          <span id="header-streak">0</span>
+          <span id="header-mult" class="hidden px-1 rounded-full bg-[#E76F51] text-white text-[10px]">1.5×</span>
+        <!-- 桌面端头像胶囊（打开账号下拉菜单） -->
+        <div class="relative">
+          <button onclick="toggleAccountMenu(event)" class="flex items-center gap-1.5 pl-1 pr-2 sm:pr-2.5 py-0.5 rounded-full border-2 border-[#1E2433] bg-[#FFFDF9] hover:bg-[#F3EAD8] shadow-[2px_2px_0_#1E2433]">
+            <span id="header-avatar-wrap" class="w-7 h-7 rounded-full flex items-center justify-center text-base bg-white frame-none">🐼</span>
+            <span id="header-nickname" class="hidden sm:inline text-xs font-bold max-w-[74px] truncate">棋盘冒险家</span>
+            <span class="hidden sm:inline text-[10px] font-black text-[#5C6475]">▾</span>
+          </button>
+          <div id="account-menu" class="hidden absolute right-0 mt-2 w-60 qb-card p-3 z-50 animate-pop"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 未登录全屏登录/注册门户（Auth Gate） -->
+  <div id="auth-gate" class="hidden fixed inset-0 z-50 overflow-y-auto px-3 sm:px-6 py-6 flex items-center justify-center" style="background-color:#FAF6EE;background-image:radial-gradient(rgba(30,36,51,0.11) 1.25px,transparent 1.25px);background-size:20px 20px;"></div>
+
+  <!-- 主内容区 -->
+  <main id="app-root" class="max-w-[1380px] mx-auto px-3 sm:px-5 py-4 sm:py-5"></main>
+
+  <!-- 手机端底部 5 格 Dock 导航坞 -->
+  <nav class="mobile-dock md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FFFDF9] border-t-[2.5px] border-[#1E2433] px-1 pt-1.5 pb-1.5">
+    <div class="grid grid-cols-5 gap-1">
+      <a href="#/learn" data-route="learn" class="m-nav flex flex-col items-center py-1 rounded-xl text-[11px] font-bold text-[#5C6475]">
+        <i data-lucide="book-open" class="w-5 h-5"></i>学习
+      </a>
+      <a href="#/quests" data-route="quests" class="m-nav relative flex flex-col items-center py-1 rounded-xl text-[11px] font-bold text-[#5C6475]">
+        <i data-lucide="clipboard-check" class="w-5 h-5"></i>委托板
+        <span id="m-quest-dot" class="hidden absolute top-0.5 right-3 w-2.5 h-2.5 rounded-full bg-[#E76F51] border border-[#1E2433]"></span>
+      </a>
+      <a href="#/exam" data-route="exam" class="m-nav flex flex-col items-center py-1 rounded-xl text-[11px] font-bold text-[#5C6475]">
+        <i data-lucide="scroll-text" class="w-5 h-5"></i>组卷
+      </a>
+      <a href="#/arcade" data-route="arcade" class="m-nav flex flex-col items-center py-1 rounded-xl text-[11px] font-bold text-[#5C6475]">
+        <i data-lucide="gamepad-2" class="w-5 h-5"></i>游乐厅
+      </a>
+      <button onclick="openMobileMoreMenu()" class="flex flex-col items-center py-1 rounded-xl text-[11px] font-bold text-[#5C6475]">
+        <i data-lucide="menu" class="w-5 h-5"></i>更多
+      </button>
+    </div>
+  </nav>
+
+  <!-- 通用弹窗 -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1E2433]/50 backdrop-blur-[2px]">
+    <div id="modal-content" class="w-full max-w-lg max-h-[88vh] overflow-y-auto qb-card p-5 animate-pop relative"></div>
+  </div>
+
+  <!-- 手机端底部抽屉 -->
+  <div id="drawer-root" class="fixed inset-0 z-50 hidden items-end bg-[#1E2433]/50">
+    <div id="drawer-content" class="w-full max-h-[82vh] overflow-y-auto bg-[#FFFDF9] border-t-[3px] border-[#1E2433] rounded-t-3xl p-5 animate-pop"></div>
+  </div>
+
+  <!-- Toast 轻提示 -->
+  <div id="toast-root" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script>
+    /*************************************************************************
+     * 一、常量、主题与多账号隔离命名空间
+     *************************************************************************/
+    const ACCOUNTS_KEY = 'questboard_v3_accounts';
+    const SESSION_KEY = 'questboard_v3_current_uid';
+    const QUESTIONS_KEY = 'questboard_v3_questions';
+    const GROUPS_KEY = 'questboard_v3_groups';
+    const LOGS_KEY = 'questboard_v3_admin_logs';
+    const FB_CONFIG_KEY = 'questboard_v3_firebase_config';
+    const userStateKey = (uid) => `questboard_v3_user_${uid}`;
+
+    const isFirebaseMode = (() => {
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) return true;
+        return !!localStorage.getItem(FB_CONFIG_KEY);
+      } catch { return false; }
+    })();
+
+    const AVATAR_CHOICES = ['🐼', '🐰', '🦊', '🐻', '🐧', '🦁', '🐸', '🐯'];
+
+    // SHA-256 加盐哈希（HTTPS 环境优先用 Web Crypto，否则安全 JS 回退）
+    async function hashPassword(password, salt) {
+      const input = `${salt}::${password}::questboard_v3`;
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          const buf = new TextEncoder().encode(input);
+          const digest = await window.crypto.subtle.digest('SHA-256', buf);
+          return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch {}
+      // 纯 JS 确定性回退哈希（避免明文存储）
+      let h1 = 0xdeadbeef ^ input.length, h2 = 0x41c6ce57 ^ input.length;
+      for (let i = 0; i < input.length; i++) {
+        const ch = input.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function genSalt() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+    function genUid() { return 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+
+    const SUBJECT_META = {
+      '数学': { color: '#2A9D8F', soft: '#E5F5F2', emoji: '📐', units: ['分数加减', '方程与代数', '几何基础'] },
+      '英语': { color: '#E76F51', soft: '#FDECE7', emoji: '🔤', units: ['核心词汇辨析', '高频语法时态', '情景交际阅读'] },
+      '科学': { color: '#7C5CBF', soft: '#F2ECFA', emoji: '🔬', units: ['物理力与电', '生命与细胞', '化学与地球太空'] },
+      '历史': { color: '#D97B3E', soft: '#FDEFE5', emoji: '🏛️', units: ['中国古代文明', '近现代重要转折', '世界文明探索'] },
+    };
+    const SUBJECTS = Object.keys(SUBJECT_META);
+
+    const DIFF_REWARD = {
+      1: { label: '简单', stars: '★', coins: 10, xp: 15, bg: '#E5F5F2', color: '#2A9D8F' },
+      2: { label: '普通', stars: '★★', coins: 15, xp: 25, bg: '#FFF6DC', color: '#B45309' },
+      3: { label: '挑战', stars: '★★★', coins: 22, xp: 35, bg: '#FDECE7', color: '#E76F51' },
+    };
+
+    const STAGE_TITLES = ['新手', '探索者', '棋手', '先锋', '游侠', '大师', '导师', '宗师', '传奇', '智者'];
+
+    function getCurrentWeekKey() {
+      const d = new Date();
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function xpToStage(xp) {
+      const stage = Math.min(10, Math.floor(xp / 100) + 1);
+      return { stage, title: STAGE_TITLES[stage - 1] || '新手', cur: xp % 100, next: 100 };
+    }
+
+    function getStreakMult(s) { return s >= 5 ? 2 : s >= 3 ? 1.5 : 1; }
+
+    /*************************************************************************
+     * 二、Web Audio 合成音效
+     *************************************************************************/
+    let audioCtx = null;
+    function getAudio() {
+      if (state.muted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function tone(freq, dur = 0.09, type = 'sine', vol = 0.14, delay = 0) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    const sfx = {
+      click: () => tone(520, 0.045, 'triangle', 0.08),
+      correct: () => { tone(587, 0.09, 'sine', 0.14, 0); tone(880, 0.16, 'sine', 0.15, 0.07); },
+      combo: () => { [523,659,784,1046].forEach((f,i)=>tone(f,0.12,'triangle',0.15,i*0.06)); },
+      coin: () => { tone(987, 0.06, 'sine', 0.13, 0); tone(1318, 0.14, 'sine', 0.14, 0.06); },
+      stamp: () => { tone(240, 0.06, 'square', 0.1, 0); tone(660, 0.14, 'triangle', 0.14, 0.05); },
+      wrong: () => { tone(250, 0.14, 'sawtooth', 0.08, 0); tone(195, 0.18, 'sawtooth', 0.07, 0.08); },
+      chest: () => { [523,659,784,1046,1318].forEach((f,i)=>tone(f,0.15,'triangle',0.14,i*0.06)); },
+    };
+
+    function toggleMute() {
+      state.muted = !state.muted;
+      saveState(); updateHeader();
+      showToast(state.muted ? '已静音' : '已开启音效', 'info');
+    }
+
+    /*************************************************************************
+     * 三、64 道精品选择题库（含手绘风 SVG 示意图绑定）
+     *************************************************************************/
+    const INITIAL_QUESTIONS = [
+      // 数学 16 题
+      { id: 'math_u1_001', subject: '数学', unit: '分数加减', difficulty: 2, svg: 'fraction_half_third', question: '1/2 + 1/3 = ?', options: ['2/5', '5/6', '1/5', '3/6'], answerIndex: 1, explanation: '通分后得到 3/6 + 2/6 = 5/6。', isActive: true },
+      { id: 'math_u1_002', subject: '数学', unit: '分数加减', difficulty: 1, question: '2/7 + 3/7 = ?', options: ['5/14', '6/7', '5/7', '1/7'], answerIndex: 2, explanation: '同分母分数相加，分母不变，分子相加：2+3=5。', isActive: true },
+      { id: 'math_u1_003', subject: '数学', unit: '分数加减', difficulty: 1, question: '1 - 3/8 = ?', options: ['5/8', '4/8', '2/8', '3/8'], answerIndex: 0, explanation: '1 等于 8/8，减去 3/8 得到 5/8。', isActive: true },
+      { id: 'math_u1_004', subject: '数学', unit: '分数加减', difficulty: 2, question: '3/4 - 1/2 = ?', options: ['2/4', '1/4', '2/2', '1/2'], answerIndex: 1, explanation: '1/2 = 2/4，所以 3/4 - 2/4 = 1/4。', isActive: true },
+      { id: 'math_u1_005', subject: '数学', unit: '分数加减', difficulty: 3, question: '5/6 - 1/4 = ?', options: ['4/2', '7/12', '5/12', '1/3'], answerIndex: 1, explanation: '通分到 12：10/12 - 3/12 = 7/12。', isActive: true },
+      { id: 'math_u1_006', subject: '数学', unit: '分数加减', difficulty: 3, question: '1/3 + 1/4 + 1/6 = ?', options: ['3/4', '2/3', '5/6', '7/12'], answerIndex: 0, explanation: '通分到 12：4/12 + 3/12 + 2/12 = 9/12 = 3/4。', isActive: true },
+      { id: 'math_u2_001', subject: '数学', unit: '方程与代数', difficulty: 1, question: '若 x + 7 = 15，则 x = ?', options: ['7', '8', '9', '22'], answerIndex: 1, explanation: '两边同时减去 7，得到 x = 8。', isActive: true },
+      { id: 'math_u2_002', subject: '数学', unit: '方程与代数', difficulty: 1, question: '若 3x = 27，则 x = ?', options: ['6', '8', '9', '12'], answerIndex: 2, explanation: '两边同时除以 3，得到 x = 9。', isActive: true },
+      { id: 'math_u2_003', subject: '数学', unit: '方程与代数', difficulty: 2, question: '2x - 5 = 11，则 x 的值是？', options: ['3', '6', '8', '16'], answerIndex: 2, explanation: '移项得 2x = 16，所以 x = 8。', isActive: true },
+      { id: 'math_u2_004', subject: '数学', unit: '方程与代数', difficulty: 2, question: '已知 2 : 5 = x : 20，则 x = ?', options: ['4', '8', '10', '12'], answerIndex: 1, explanation: '5x = 2 × 20 = 40，解得 x = 8。', isActive: true },
+      { id: 'math_u2_005', subject: '数学', unit: '方程与代数', difficulty: 3, question: '甲乙两数比是 3:2，和是 50，甲数是多少？', options: ['20', '25', '30', '35'], answerIndex: 2, explanation: '每份 50 ÷ 5 = 10，甲占 3 份即 30。', isActive: true },
+      { id: 'math_u3_001', subject: '数学', unit: '几何基础', difficulty: 1, question: '边长为 6 cm 的正方形面积是？', options: ['12 cm²', '24 cm²', '30 cm²', '36 cm²'], answerIndex: 3, explanation: '正方形面积 = 边长 × 边长 = 36 cm²。', isActive: true },
+      { id: 'math_u3_002', subject: '数学', unit: '几何基础', difficulty: 1, question: '长 8 m、宽 5 m 的长方形周长是？', options: ['13 m', '26 m', '40 m', '20 m'], answerIndex: 1, explanation: '长方形周长 = (8 + 5) × 2 = 26 m。', isActive: true },
+      { id: 'math_u3_003', subject: '数学', unit: '几何基础', difficulty: 2, svg: 'triangle_area', question: '底 10 cm、高 6 cm 的三角形面积是？', options: ['30 cm²', '60 cm²', '16 cm²', '32 cm²'], answerIndex: 0, explanation: '三角形面积 = 底 × 高 ÷ 2 = 10 × 6 ÷ 2 = 30 cm²。', isActive: true },
+      { id: 'math_u3_004', subject: '数学', unit: '几何基础', difficulty: 2, question: '平行四边形底 9 cm、高 4 cm，面积是？', options: ['13 cm²', '18 cm²', '26 cm²', '36 cm²'], answerIndex: 3, explanation: '面积 = 底 × 高 = 9 × 4 = 36 cm²。', isActive: true },
+      { id: 'math_u3_005', subject: '数学', unit: '几何基础', difficulty: 3, question: '上底 4、下底 8、高 5 的梯形面积是？', options: ['20', '30', '40', '60'], answerIndex: 1, explanation: '梯形面积 = (4 + 8) × 5 ÷ 2 = 30。', isActive: true },
+
+      // 英语 16 题
+      { id: 'eng_u1_001', subject: '英语', unit: '核心词汇辨析', difficulty: 1, question: '“图书馆”对应的英文单词是？', options: ['Bookshop', 'Library', 'Museum', 'Classroom'], answerIndex: 1, explanation: 'Library 是图书馆；bookshop 是书店。', isActive: true },
+    function createEmptyUserState(account) {
+      const weekKey = getCurrentWeekKey();
+      const subjectProgress = {};
+      SUBJECTS.forEach(s => {
+        subjectProgress[s] = { xp: 0, stage: 1, unitsCleared: 0, correctCount: 0, attemptCount: 0, weeklyCorrect: 0, weekKey };
+      });
+      return {
+        muted: false,
+        sidebarCollapsed: false,
+        currentSubject: '数学',
+        currentUnit: '分数加减',
+        streak: 0,
+        bestStreak: 0,
+        recentQueue: [],
+        unitRewardClaimed: {},
+        user: {
+          uid: account.uid,
+          email: account.email,
+          nickname: account.nickname,
+          avatar: account.avatar || '🐼',
+          equippedFrame: 'frame-none',
+          role: account.role || 'player',
+          coins: 50, // 新注册学生赠送 50 启动金币
+          totalAnswered: 0,
+          groupIds: Array.isArray(account.groupIds) ? [...account.groupIds] : [],
+        },
+        questionStats: {},
+        subjectProgress,
+        dailyQuests: defaultDailyQuests(),
+        collection: { owned: [], stardust: 0 },
+        examHistory: [],
+        best2048: 0,
+        paperDraft: { subject: '数学', units: ['分数加减', '方程与代数'], count: 10, strategy: 'balanced' },
+      };
+    }
+
+    // 共享题库 / 小组 / 审计日志（与学生个人存档完全解耦）
+    function loadSharedQuestions() {
+      try {
+        const raw = localStorage.getItem(QUESTIONS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      const init = INITIAL_QUESTIONS.map(q => ({ ...q, totalAttempts: 0, wrongAttempts: 0 }));
+      try { localStorage.setItem(QUESTIONS_KEY, JSON.stringify(init)); } catch {}
+      return init;
+    }
+    function saveSharedQuestions(qs) {
+      try { localStorage.setItem(QUESTIONS_KEY, JSON.stringify(qs)); } catch {}
+    }
+
+    function loadSharedGroups() {
+      try {
+        const raw = localStorage.getItem(GROUPS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      const init = [{ id: 'grp_2026', name: '2026 智币示范班', inviteCode: 'STUDY2026', memberIds: ['demo_xm', 'demo_xh', 'demo_admin'], createdAt: new Date().toISOString() }];
+      try { localStorage.setItem(GROUPS_KEY, JSON.stringify(init)); } catch {}
+      return init;
+    }
+    function saveSharedGroups(gs) {
+      try { localStorage.setItem(GROUPS_KEY, JSON.stringify(gs)); } catch {}
+    }
+
+    function loadAdminLogs() {
+      try {
+        const raw = localStorage.getItem(LOGS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return [{ id: 'log0', operator: '系统', action: 'init', target: '共享题库', before: '0 题', after: '64 题', reason: '初始化内置精品题库', at: new Date().toLocaleString('zh-CN') }];
+    }
+    function saveAdminLogs(logs) {
+      try { localStorage.setItem(LOGS_KEY, JSON.stringify(logs)); } catch {}
+    }
+
+    function loadAccounts() {
+      try {
+        const raw = localStorage.getItem(ACCOUNTS_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch { return []; }
+    }
+    function saveAccounts(accs) {
+      try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs)); } catch {}
+    }
+
+    // 预置 3 个本地体验演示账号（小明、小红、张老师管理员）
+    async function ensureSeedAccounts() {
+      const existing = loadAccounts();
+      if (existing.length > 0) return existing;
+      const s1 = genSalt(), s2 = genSalt(), s3 = genSalt();
+      const seeded = [
+        { uid: 'demo_xm', email: 'xiaoming@questboard.demo', nickname: '小明', avatar: '🐼', role: 'player', salt: s1, passwordHash: await hashPassword('123456', s1), groupIds: ['grp_2026'], createdAt: new Date().toISOString() },
+        { uid: 'demo_xh', email: 'xiaohong@questboard.demo', nickname: '小红', avatar: '🐰', role: 'player', salt: s2, passwordHash: await hashPassword('123456', s2), groupIds: ['grp_2026'], createdAt: new Date().toISOString() },
+        { uid: 'demo_admin', email: 'admin@questboard.demo', nickname: '张老师', avatar: '🦉', role: 'admin', salt: s3, passwordHash: await hashPassword('admin123', s3), groupIds: ['grp_2026'], createdAt: new Date().toISOString() },
+      ];
+      saveAccounts(seeded);
+
+      // 小明初始有部分数学进度
+      const xmState = createEmptyUserState(seeded[0]);
+      xmState.user.coins = 85;
+      xmState.user.totalAnswered = 4;
+      xmState.streak = 2;
+      xmState.bestStreak = 3;
+      xmState.subjectProgress['数学'].xp = 75;
+      xmState.subjectProgress['数学'].correctCount = 3;
+      xmState.subjectProgress['数学'].attemptCount = 4;
+      xmState.subjectProgress['数学'].weeklyCorrect = 3;
+      xmState.questionStats['math_u1_001'] = { attempts: 1, correctCount: 1, streak: 1, lastCorrect: true, lastAnsweredAt: Date.now() - 86400000, nextReviewAt: Date.now() + 86400000 };
+      xmState.questionStats['math_u1_002'] = { attempts: 1, correctCount: 1, streak: 1, lastCorrect: true, lastAnsweredAt: Date.now() - 7200000, nextReviewAt: Date.now() + 86400000 };
+      xmState.questionStats['his_u1_001'] = { attempts: 1, correctCount: 0, streak: 0, lastCorrect: false, lastAnsweredAt: Date.now() - 3600000, nextReviewAt: 0 };
+      xmState.collection.owned = ['c1'];
+      localStorage.setItem(userStateKey('demo_xm'), JSON.stringify(xmState));
+
+      // 小红全新起点 / 仅少量英语进度，与小明完全隔离
+      const xhState = createEmptyUserState(seeded[1]);
+      xhState.user.coins = 50;
+      xhState.subjectProgress['英语'].xp = 30;
+      xhState.subjectProgress['英语'].correctCount = 2;
+      xhState.subjectProgress['英语'].attemptCount = 2;
+      xhState.subjectProgress['英语'].weeklyCorrect = 2;
+      localStorage.setItem(userStateKey('demo_xh'), JSON.stringify(xhState));
+
+      // 管理员账号独立状态
+      const admState = createEmptyUserState(seeded[2]);
+      admState.user.coins = 200;
+      localStorage.setItem(userStateKey('demo_admin'), JSON.stringify(admState));
+      return seeded;
+    }
+
+    function loadUserState(account) {
+      try {
+        const raw = localStorage.getItem(userStateKey(account.uid));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...createEmptyUserState(account),
+            ...parsed,
+            user: { ...createEmptyUserState(account).user, ...(parsed.user || {}), uid: account.uid, email: account.email, role: account.role },
+            questions: loadSharedQuestions(),
+            friends: PRESET_FRIENDS.map(f => ({ ...f })),
+            adminLogs: loadAdminLogs(),
+          };
+        }
+      } catch {}
+      const fresh = createEmptyUserState(account);
+      localStorage.setItem(userStateKey(account.uid), JSON.stringify(fresh));
+      return {
+        ...fresh,
+        questions: loadSharedQuestions(),
+        friends: PRESET_FRIENDS.map(f => ({ ...f })),
+        adminLogs: loadAdminLogs(),
+      };
+    }
+
+    let currentAccount = null;
+    let state = {
+      ...createEmptyUserState({ uid: 'guest', email: '', nickname: '未登录', avatar: '🐼', role: 'player', groupIds: [] }),
+      questions: loadSharedQuestions(),
+      friends: PRESET_FRIENDS.map(f => ({ ...f })),
+      adminLogs: loadAdminLogs(),
+    };
+
+    function saveState() {
+      if (!currentAccount) return;
+      try {
+        const toSave = { ...state };
+        delete toSave.questions;
+        delete toSave.friends;
+        delete toSave.adminLogs;
+        localStorage.setItem(userStateKey(currentAccount.uid), JSON.stringify(toSave));
+        // 同步最新昵称/头像/小组到账号索引
+        const accs = loadAccounts();
+        const idx = accs.findIndex(a => a.uid === currentAccount.uid);
+        if (idx >= 0) {
+          accs[idx].nickname = state.user.nickname;
+          accs[idx].avatar = state.user.avatar;
+          accs[idx].groupIds = state.user.groupIds;
+          saveAccounts(accs);
+        }
+      } catch {}
+    }
+
+    // 严格清理运行时资源，防止切换账号串台
+    function cleanupRuntimeResources() {
+      if (activeCleanup) { try { activeCleanup(); } catch {} activeCleanup = null; }
+      if (activeCooldown) { clearInterval(activeCooldown); activeCooldown = null; }
+      learnSession = null;
+      activeExam = null;
+      closeModal();
+      closeDrawer();
+      const menu = document.getElementById('account-menu');
+      if (menu) menu.classList.add('hidden');
+    }
+
+    function activateAccount(account, goLearn = true) {
+      cleanupRuntimeResources();
+      currentAccount = account;
+      localStorage.setItem(SESSION_KEY, account.uid);
+      state = loadUserState(account);
+      document.getElementById('auth-gate').classList.add('hidden');
+      updateHeader();
+      if (goLearn) window.location.hash = '#/learn';
+      renderRoute();
+    }
+
+    function logoutAccount() {
+      cleanupRuntimeResources();
+      currentAccount = null;
+      localStorage.removeItem(SESSION_KEY);
+      showToast('已安全退出登录，数据已独立保存', 'info');
+      showAuthGate('login');
+    }
+
+    /*************************************************************************
+     * 六、顶栏更新、飞币动画、Toast、弹窗、抽屉与账号下拉菜单
+     *************************************************************************/
+    function applySubjectTheme(subj) {
+      const m = SUBJECT_META[subj] || SUBJECT_META['数学'];
+      document.documentElement.style.setProperty('--subj-color', m.color);
+      document.documentElement.style.setProperty('--subj-soft', m.soft);
+    }
+
+    function countClaimableQuests() {
+      return state.dailyQuests.filter(q => q.progress >= q.target && !q.claimed).length;
+    }
+
+    function updateHeader() {
+      const c = document.getElementById('header-coins');
+      if (c) c.textContent = state.user.coins;
+      const st = document.getElementById('header-streak');
+      if (st) st.textContent = state.streak;
+      const ml = document.getElementById('header-mult');
+      const mult = getStreakMult(state.streak);
+      if (ml) {
+        if (mult > 1) { ml.classList.remove('hidden'); ml.textContent = mult + '×'; }
+        else ml.classList.add('hidden');
+      }
+      const nick = document.getElementById('header-nickname');
+      if (nick) nick.textContent = state.user.nickname;
+      const av = document.getElementById('header-avatar-wrap');
+      if (av) {
+        av.className = `w-7 h-7 rounded-full flex items-center justify-center text-base bg-white ${state.user.equippedFrame || 'frame-none'}`;
+        av.textContent = state.user.avatar;
+      }
+      const im = document.getElementById('icon-mute');
+      if (im) im.setAttribute('data-lucide', state.muted ? 'volume-x' : 'volume-2');
+
+      const adminLink = document.getElementById('nav-admin-link');
+      if (adminLink) {
+        if (currentAccount && currentAccount.role === 'admin') adminLink.classList.remove('hidden');
+        else adminLink.classList.add('hidden');
+      }
+
+      const modeBadge = document.getElementById('header-mode-badge');
+      if (modeBadge) {
+        modeBadge.textContent = isFirebaseMode ? '☁️ 云端同步' : '💾 本地独立账号';
+        modeBadge.style.background = isFirebaseMode ? '#E5F5F2' : '#F3EAD8';
+      }
+
+      const claimable = countClaimableQuests();
+      const dDot = document.getElementById('nav-quest-dot');
+      const mDot = document.getElementById('m-quest-dot');
+      if (dDot) {
+        if (claimable > 0) { dDot.classList.remove('hidden'); dDot.textContent = claimable; }
+        else dDot.classList.add('hidden');
+      }
+      if (mDot) {
+        if (claimable > 0) mDot.classList.remove('hidden');
+        else mDot.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleAccountMenu(e) {
+      e.stopPropagation();
+      const menu = document.getElementById('account-menu');
+      if (!menu || !currentAccount) return;
+      if (!menu.classList.contains('hidden')) { menu.classList.add('hidden'); return; }
+      const roleLabel = currentAccount.role === 'admin' ? '管理员' : '学生';
+      const roleBg = currentAccount.role === 'admin' ? '#F2ECFA;color:#7C5CBF' : '#E5F5F2;color:#2A9D8F';
+      menu.innerHTML = `
+        <div class="pb-2.5 mb-2 border-b-2 border-[#F3EAD8]">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-black text-sm truncate">${state.user.nickname}</div>
+            <span class="px-2 py-0.5 rounded-full border border-[#1E2433] text-[10px] font-black shrink-0" style="background:${roleBg}">${roleLabel}</span>
+          </div>
+          <div class="text-[11px] font-bold text-[#5C6475] truncate mt-0.5">${currentAccount.email}</div>
+          <div class="mt-1.5 text-[10px] font-black text-[#5C6475]">${isFirebaseMode ? '☁️ Firebase 云端同步' : '💾 本地独立账号隔离'}</div>
+        </div>
+        <div class="space-y-1.5">
+          <a href="#/profile" onclick="document.getElementById('account-menu').classList.add('hidden')" class="qb-btn qb-btn-paper w-full py-1.5 justify-start px-3 text-xs">👤 个人中心</a>
+          <button onclick="document.getElementById('account-menu').classList.add('hidden');showAuthGate('login')" class="qb-btn qb-btn-gold w-full py-1.5 justify-start px-3 text-xs">🔄 切换账号</button>
+          <button onclick="logoutAccount()" class="qb-btn qb-btn-sand w-full py-1.5 justify-start px-3 text-xs text-[#D64545]">🚪 退出登录</button>
+        </div>`;
+      menu.classList.remove('hidden');
+    }
+    document.addEventListener('click', () => {
+      const m = document.getElementById('account-menu');
+      if (m) m.classList.add('hidden');
+    });
+
+    function flyCoins(fromEl, n = 3) {
+      const target = document.getElementById('header-coin-target');
+      if (!fromEl || !target) return;
+      const fr = fromEl.getBoundingClientRect();
+      const tr = target.getBoundingClientRect();
+      for (let i = 0; i < Math.min(5, n); i++) {
+        const el = document.createElement('div');
+        el.className = 'flying-coin w-6 h-6 rounded-full bg-[#F4B942] border-2 border-[#1E2433] flex items-center justify-center text-xs font-black';
+        el.textContent = '🪙';
+        const sx = fr.left + fr.width / 2 - 12;
+        const sy = fr.top + fr.height / 2 - 12;
+        el.style.left = sx + 'px'; el.style.top = sy + 'px';
+        document.body.appendChild(el);
+        setTimeout(() => {
+          el.style.transform = `translate(${tr.left + tr.width/2 - sx - 12}px, ${tr.top + tr.height/2 - sy - 12}px) scale(0.6)`;
+          el.style.opacity = '0.2';
+        }, 20 + i * 60);
+        setTimeout(() => el.remove(), 760 + i * 60);
+      }
+      setTimeout(() => {
+        target.classList.remove('coin-bump'); void target.offsetWidth; target.classList.add('coin-bump');
+      }, 420);
+    }
+
+    function showToast(msg, type = 'success') {
+      const root = document.getElementById('toast-root');
+      const bg = type === 'error' ? 'bg-[#D64545] text-white' : type === 'coin' ? 'bg-[#F4B942] text-[#1E2433]' : 'bg-[#1E2433] text-[#FFFDF9]';
+      const el = document.createElement('div');
+      el.className = `px-4 py-2 rounded-2xl border-2 border-[#1E2433] shadow-[3px_3px_0_#1E2433] text-xs sm:text-sm font-bold animate-pop ${bg}`;
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 2100);
+    }
+
+    function openModal(html, maxW = 'max-w-lg') {
+      const r = document.getElementById('modal-root');
+      const c = document.getElementById('modal-content');
+      c.className = `w-full ${maxW} max-h-[88vh] overflow-y-auto qb-card p-5 animate-pop relative`;
+      c.innerHTML = html;
+      r.classList.remove('hidden'); r.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeModal() {
+      const r = document.getElementById('modal-root');
+      r.classList.add('hidden'); r.classList.remove('flex');
+    }
+    document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
+
+    function openDrawer(html) {
+      const r = document.getElementById('drawer-root');
+      document.getElementById('drawer-content').innerHTML = html;
+      r.classList.remove('hidden'); r.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeDrawer() {
+      const r = document.getElementById('drawer-root');
+      r.classList.add('hidden'); r.classList.remove('flex');
+    }
+    document.getElementById('drawer-root').addEventListener('click', (e) => { if (e.target.id === 'drawer-root') closeDrawer(); });
+
+    function advanceQuest(id, delta = 1) {
+      const q = state.dailyQuests.find(i => i.id === id);
+      if (!q || q.claimed) return;
+      const before = q.progress;
+      q.progress = Math.min(q.target, q.progress + delta);
+      if (before < q.target && q.progress >= q.target) {
+        showToast(`📜 委托达成：「${q.title}」可领奖励！`, 'coin');
+      }
+      saveState();
+      updateHeader();
+    }
+
+    /*************************************************************************
+     * 七、规则型智能选题与答题记账
+     *************************************************************************/
+    function getWrongPool(subj = null) {
+      return state.questions.filter(q => q.isActive && (!subj || q.subject === subj) && state.questionStats[q.id]?.lastCorrect === false);
+    }
+
+    function pickSmartQuestion(pool) {
+      if (!pool.length) return null;
+      let cand = pool.filter(q => !state.recentQueue.includes(q.id));
+      if (!cand.length) cand = pool;
+      const weights = cand.map(q => {
+        const st = state.questionStats[q.id];
+        let w = !st ? 1.5 : 1;
+        if (st?.lastCorrect === false) w *= 4;
+        if ((st?.streak || 0) >= 3) w *= 0.25;
+        if (state.streak >= 3 && q.difficulty === 3) w *= 2;
+        return { q, w };
+      });
+      const sum = weights.reduce((a, b) => a + b.w, 0);
+      let r = Math.random() * sum;
+      for (const item of weights) { r -= item.w; if (r <= 0) return item.q; }
+      return weights[0].q;
+    }
+
+    function recordAnswer(q, isCorrect, fromEl = null) {
+      const prev = state.questionStats[q.id] || { attempts: 0, correctCount: 0, streak: 0, lastCorrect: null };
+      const wasBounty = prev.lastCorrect === false;
+      q.totalAttempts = (q.totalAttempts || 0) + 1;
+      if (!isCorrect) q.wrongAttempts = (q.wrongAttempts || 0) + 1;
+
+      state.questionStats[q.id] = {
+        attempts: prev.attempts + 1,
+        correctCount: prev.correctCount + (isCorrect ? 1 : 0),
+        streak: isCorrect ? prev.streak + 1 : 0,
+        lastCorrect: isCorrect,
+        lastAnsweredAt: Date.now(),
+        nextReviewAt: isCorrect ? Date.now() + 86400000 : 0,
+      };
+      state.recentQueue.push(q.id);
+      if (state.recentQueue.length > 15) state.recentQueue.shift();
+
+      const prog = state.subjectProgress[q.subject];
+      prog.attemptCount += 1;
+      state.user.totalAnswered += 1;
+
+      let coins = 0, xp = 0, mult = 1;
+      if (isCorrect) {
+        state.streak += 1;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+        mult = getStreakMult(state.streak);
+        const base = DIFF_REWARD[q.difficulty] || DIFF_REWARD[1];
+        coins = Math.round(base.coins * mult * (wasBounty ? 2 : 1));
+        xp = base.xp;
+        state.user.coins += coins;
+        prog.xp += xp;
+        prog.correctCount += 1;
+        prog.weeklyCorrect += 1;
+        prog.stage = xpToStage(prog.xp).stage;
+
+        // 推进委托板
+        if (q.subject === '数学') advanceQuest('q_math5', 1);
+        if (q.subject === '历史' && wasBounty) advanceQuest('q_his_rev', 1);
+        advanceQuest('q_any8', 1);
+
+        if (state.streak === 3 || state.streak === 5) sfx.combo();
+        else sfx.correct();
+        if (fromEl) flyCoins(fromEl, coins >= 25 ? 5 : 3);
+      } else {
+        state.streak = 0;
+        sfx.wrong();
+      }
+      saveState();
+      updateHeader();
+      return { coins, xp, mult, wasBounty };
+    }
+
+    /*************************************************************************
+     * 八、Hash 路由
+     *************************************************************************/
+    let activeCleanup = null;
+    let activeCooldown = null;
+    let learnSession = null;
+
+    function getRoute() {
+      const h = window.location.hash.replace(/^#\/?/, '');
+      const valid = ['learn', 'queue', 'quests', 'exam', 'arcade', 'ranking', 'profile', 'admin'];
+      return valid.includes(h) ? h : 'learn';
+    }
+
+    function updateNav(route) {
+      document.querySelectorAll('.d-nav').forEach(a => {
+        if (a.dataset.route === route) {
+          a.style.background = 'var(--gold)';
+          a.style.borderColor = 'var(--ink)';
+          a.style.boxShadow = '2px 2px 0 var(--ink)';
+        } else {
+          a.style.background = '';
+          a.style.borderColor = 'transparent';
+          a.style.boxShadow = '';
+        }
+      });
+      document.querySelectorAll('.m-nav').forEach(a => {
+        if (a.dataset.route === route) {
+          a.style.background = 'var(--gold-soft)';
+          a.style.color = 'var(--ink)';
+          a.style.border = '2px solid var(--ink)';
+        } else {
+          a.style.background = '';
+          a.style.color = '#5C6475';
+          a.style.border = '2px solid transparent';
+        }
+      });
+    }
+
+    function renderRoute() {
+      if (!currentAccount) { showAuthGate('login'); return; }
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      const route = getRoute();
+      applySubjectTheme(state.currentSubject);
+      updateNav(route);
+      updateHeader();
+      if (route === 'learn') renderLearnPage();
+      else if (route === 'queue') renderQueuePage();
+      else if (route === 'quests') renderQuestsPage();
+      else if (route === 'exam') renderExamPage();
+      else if (route === 'arcade') renderArcadePage();
+      else if (route === 'ranking') renderRankingPage();
+      else if (route === 'profile') renderProfilePage();
+      else if (route === 'admin') {
+        if (currentAccount.role !== 'admin') renderAdminForbidden();
+        else renderAdminPage();
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+    window.addEventListener('hashchange', renderRoute);
+
+    /*************************************************************************
+     * 八点五、登录 / 注册门户页（Auth Gate）
+     *************************************************************************/
+    let authTab = 'login';
+    let regAvatar = '🐼';
+    let showFbPanel = false;
+
+    function showAuthGate(tab = 'login') {
+      authTab = tab;
+      const gate = document.getElementById('auth-gate');
+      gate.classList.remove('hidden');
+      renderAuthGate();
+    }
+
+    function renderAuthGate() {
+      const gate = document.getElementById('auth-gate');
+      const accs = loadAccounts();
+      gate.innerHTML = `
+        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch my-auto">
+          <!-- 左侧：品牌世界观 -->
+          <div class="md:col-span-5 qb-card p-6 bg-[#FFF6DC] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <div class="w-11 h-11 rounded-2xl bg-[#F4B942] border-2 border-[#1E2433] shadow-[3px_3px_0_#1E2433] flex items-center justify-center">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#FFFDF9" stroke="#1E2433" stroke-width="2.2"/>
+                    <circle cx="8" cy="8" r="2" fill="#E76F51"/><circle cx="16" cy="8" r="2" fill="#1E2433"/>
+                    <circle cx="8" cy="12" r="2" fill="#1E2433"/><circle cx="16" cy="12" r="2" fill="#1E2433"/>
+                    <circle cx="8" cy="16" r="2" fill="#1E2433"/><circle cx="16" cy="16" r="2" fill="#2A9D8F"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-xl font-black tracking-tight">QUESTBOARD</div>
+                  <div class="text-xs font-bold text-[#5C6475]">智币棋盘 · 多学生独立账户</div>
+                </div>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-black leading-tight mt-5">每个学生，都有自己的冒险棋盘</h1>
+              <p class="text-xs sm:text-sm font-bold text-[#5C6475] mt-2">做题赚金币、接委托撕印章、逛街机集市。所有学生的金币、错题、图鉴与考卷完全独立隔离，互不影响。</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-5 text-[11px] font-black">
+              <div class="p-2.5 rounded-xl bg-[#FFFDF9] border-2 border-[#1E2433]">🔐 独立账号隔离</div>
+              <div class="p-2.5 rounded-xl bg-[#E5F5F2] border-2 border-[#1E2433]">🪙 50 启动金币</div>
+              <div class="p-2.5 rounded-xl bg-[#FDECE7] border-2 border-[#1E2433]">📜 专属委托印章</div>
+              <div class="p-2.5 rounded-xl bg-[#F2ECFA] border-2 border-[#1E2433]">🎮 街机集市图鉴</div>
+            </div>
+            <div class="mt-4 pt-3 border-t-2 border-[#1E2433]/10 flex items-center justify-between text-[11px] font-black">
+              <span>${isFirebaseMode ? '☁️ Firebase 云端模式' : '💾 本地多账号隔离模式'}</span>
+              <button onclick="showFbPanel=!showFbPanel;renderAuthGate()" class="underline text-[#7C5CBF]">Firebase 配置</button>
+            </div>
+          </div>
+
+          <!-- 右侧：登录/注册主卡 -->
+          <div class="md:col-span-7 qb-card p-6 bg-[#FFFDF9]">
+            ${currentAccount ? `<div class="mb-3 flex justify-end"><button onclick="document.getElementById('auth-gate').classList.add('hidden')" class="qb-btn qb-btn-sand px-3 py-1 text-xs">返回当前账号 (${state.user.nickname})</button></div>` : ''}
+            <div class="grid grid-cols-2 gap-2 mb-5">
+              <button onclick="authTab='login';renderAuthGate()" class="qb-btn py-2.5 text-sm ${authTab==='login'?'qb-btn-gold':'qb-btn-sand'}">学生登录</button>
+              <button onclick="authTab='register';renderAuthGate()" class="qb-btn py-2.5 text-sm ${authTab==='register'?'qb-btn-teal':'qb-btn-sand'}">注册新学生</button>
+            </div>
+
+            <div id="auth-err" class="hidden mb-3 p-3 rounded-xl bg-[#FDECEC] border-2 border-[#1E2433] text-xs font-bold text-[#D64545]"></div>
+
+            ${authTab === 'login' ? `
+              <form onsubmit="handleLogin(event)" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-black mb-1">邮箱 / 登录账号</label>
+                  <input id="login-email" type="text" required placeholder="例如：xiaoming@questboard.demo" class="w-full border-2 border-[#1E2433] rounded-xl px-3.5 py-2.5 text-sm font-bold bg-[#FAF6EE]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black mb-1">密码</label>
+                  <div class="relative">
+                    <input id="login-pw" type="password" required placeholder="请输入密码" class="w-full border-2 border-[#1E2433] rounded-xl px-3.5 py-2.5 pr-12 text-sm font-bold bg-[#FAF6EE]" />
+                    <button type="button" onclick="togglePwVis('login-pw')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm font-bold">👁</button>
+                  </div>
+                </div>
+                <button type="submit" class="qb-btn qb-btn-teal w-full py-3 text-sm">立即进入棋盘 →</button>
+              </form>
+
+              ${!isFirebaseMode ? `
+                <div class="mt-5 pt-4 border-t-2 border-[#F3EAD8]">
+                  <div class="text-xs font-black text-[#5C6475] mb-2">🧪 体验演示账号（点击一键填入）</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button onclick="fillDemo('xiaoming@questboard.demo','123456')" class="p-2 rounded-xl border-2 border-[#1E2433] bg-[#E5F5F2] text-left text-[11px] font-bold hover:bg-[#d1efe9]">
+                      <div class="font-black">🐼 小明（学生A）</div><div class="text-[#5C6475]">密码：123456</div>
+                    </button>
+                    <button onclick="fillDemo('xiaohong@questboard.demo','123456')" class="p-2 rounded-xl border-2 border-[#1E2433] bg-[#FDECE7] text-left text-[11px] font-bold hover:bg-[#fbdcd3]">
+                      <div class="font-black">🐰 小红（学生B）</div><div class="text-[#5C6475]">密码：123456</div>
+                    </button>
+                    <button onclick="fillDemo('admin@questboard.demo','admin123')" class="p-2 rounded-xl border-2 border-[#1E2433] bg-[#F2ECFA] text-left text-[11px] font-bold hover:bg-[#e7ddf7]">
+                      <div class="font-black">🦉 张老师（管理）</div><div class="text-[#5C6475]">密码：admin123</div>
+                    </button>
+                  </div>
+                  ${accs.length > 0 ? `
+                    <div class="mt-3 text-[11px] font-black text-[#5C6475]">本机已注册账号快捷切换：</div>
+                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                      ${accs.map(a => `<button onclick="quickSwitchUid('${a.uid}')" class="px-2.5 py-1 rounded-full border-2 border-[#1E2433] bg-[#FFFDF9] hover:bg-[#FFF6DC] text-xs font-bold">${a.avatar} ${a.nickname}${a.role==='admin'?'·管':''}</button>`).join('')}
+                    </div>` : ''}
+                </div>
+              ` : ''}
+            ` : `
+              <form onsubmit="handleRegister(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-black mb-1">学生昵称</label>
+                    <input id="reg-nick" type="text" required maxlength="16" placeholder="如：李小华" class="w-full border-2 border-[#1E2433] rounded-xl px-3 py-2 text-sm font-bold bg-[#FAF6EE]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-black mb-1">邮箱 / 登录账号</label>
+                    <input id="reg-email" type="text" required placeholder="如：lihua@school.com" class="w-full border-2 border-[#1E2433] rounded-xl px-3 py-2 text-sm font-bold bg-[#FAF6EE]" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-black mb-1">设置密码（至少6位）</label>
+                    <input id="reg-pw" type="password" required minlength="6" placeholder="••••••" class="w-full border-2 border-[#1E2433] rounded-xl px-3 py-2 text-sm font-bold bg-[#FAF6EE]" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-black mb-1">确认密码</label>
+                    <input id="reg-pw2" type="password" required minlength="6" placeholder="再次输入" class="w-full border-2 border-[#1E2433] rounded-xl px-3 py-2 text-sm font-bold bg-[#FAF6EE]" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-black mb-1">选择起始头像</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${AVATAR_CHOICES.map(a => `<button type="button" onclick="regAvatar='${a}';renderAuthGate()" class="w-10 h-10 rounded-xl border-2 border-[#1E2433] text-xl ${regAvatar===a?'bg-[#F4B942] shadow-[2px_2px_0_#1E2433]':'bg-[#FFFDF9]'}">${a}</button>`).join('')}
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-black mb-1">班级/小组邀请码（选填，演示班：STUDY2026）</label>
+                  <input id="reg-code" type="text" placeholder="留空或输入 STUDY2026" class="w-full border-2 border-[#1E2433] rounded-xl px-3 py-2 text-sm font-bold bg-[#FAF6EE]" />
+                </div>
+                <button type="submit" class="qb-btn qb-btn-gold w-full py-3 text-sm">创建我的独立账号（赠 50 金币）→</button>
+              </form>
+            `}
+
+            ${showFbPanel ? `
+              <div class="mt-4 p-3 rounded-xl bg-[#FAF6EE] border-2 border-[#1E2433] space-y-2">
+                <div class="text-xs font-black">粘贴 Firebase Config JSON（用于部署至 GitHub Pages）</div>
+                <textarea id="fb-cfg-input" rows="4" class="w-full border-2 border-[#1E2433] rounded-lg p-2 font-mono text-[11px]" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+                <div class="flex gap-2">
+                  <button onclick="saveCustomFbConfig()" class="qb-btn qb-btn-teal px-3 py-1.5 text-xs">保存配置</button>
+                  <button onclick="localStorage.removeItem(FB_CONFIG_KEY);showToast('已恢复默认本地模式','info');location.reload()" class="qb-btn qb-btn-sand px-3 py-1.5 text-xs">清除并回退本地</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>`;
+    }
+
+    function showAuthErr(msg) {
+      const el = document.getElementById('auth-err');
+      if (el) { el.textContent = '⚠️ ' + msg; el.classList.remove('hidden'); }
+    }
+    function togglePwVis(id) {
+      const el = document.getElementById(id);
+      if (el) el.type = el.type === 'password' ? 'text' : 'password';
+    }
+    function fillDemo(email, pw) {
+      document.getElementById('login-email').value = email;
+      document.getElementById('login-pw').value = pw;
+    }
+    function quickSwitchUid(uid) {
+      const acc = loadAccounts().find(a => a.uid === uid);
+      if (acc) { activateAccount(acc, true); showToast(`已切换到「${acc.nickname}」的独立存档`, 'success'); }
+    }
+    function saveCustomFbConfig() {
+      try {
+        const obj = JSON.parse(document.getElementById('fb-cfg-input').value);
+        if (!obj.apiKey || !obj.projectId) throw new Error('缺少 apiKey 或 projectId');
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(obj));
+        showToast('Firebase 配置已保存，正在刷新切换模式…', 'success');
+        setTimeout(() => location.reload(), 600);
+      } catch (e) { showAuthErr('JSON 格式错误：' + e.message); }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pw = document.getElementById('login-pw').value;
+      const accs = loadAccounts();
+      const acc = accs.find(a => a.email.toLowerCase() === email);
+      if (!acc) { showAuthErr('账号不存在，请检查邮箱或点击「注册新学生」。'); return; }
+      const h = await hashPassword(pw, acc.salt);
+      if (h !== acc.passwordHash) { showAuthErr('密码不正确，请重试。'); return; }
+      activateAccount(acc, true);
+      showToast(`欢迎回来，${acc.nickname}！`, 'success');
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const nickname = document.getElementById('reg-nick').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const pw = document.getElementById('reg-pw').value;
+      const pw2 = document.getElementById('reg-pw2').value;
+      const code = document.getElementById('reg-code').value.trim().toUpperCase();
+      if (!nickname || !email) { showAuthErr('请填写昵称与登录账号。'); return; }
+      if (pw.length < 6) { showAuthErr('密码至少需要 6 位。'); return; }
+      if (pw !== pw2) { showAuthErr('两次输入的密码不一致。'); return; }
+      const accs = loadAccounts();
+      if (accs.some(a => a.email.toLowerCase() === email)) { showAuthErr('该邮箱/账号已被注册，请直接登录或换一个账号。'); return; }
+
+      const groups = loadSharedGroups();
+      const joined = [];
+      if (code) {
+        const g = groups.find(i => i.inviteCode.toUpperCase() === code);
+        if (g) joined.push(g.id);
+      }
+
+      const salt = genSalt();
+      const newAcc = {
+        uid: genUid(),
+        email,
+        nickname,
+        avatar: regAvatar,
+        role: 'player', // 新注册统一为学生角色，严禁自提权
+        salt,
+        passwordHash: await hashPassword(pw, salt),
+        groupIds: joined,
+        createdAt: new Date().toISOString(),
+      };
+      accs.push(newAcc);
+      saveAccounts(accs);
+      if (joined.length) {
+        groups.forEach(g => { if (joined.includes(g.id) && !g.memberIds.includes(newAcc.uid)) g.memberIds.push(newAcc.uid); });
+        saveSharedGroups(groups);
+      }
+      localStorage.setItem(userStateKey(newAcc.uid), JSON.stringify(createEmptyUserState(newAcc)));
+      activateAccount(newAcc, true);
+      showToast(`🎉 注册成功！已赠送 50 初始金币，存档完全独立。`, 'coin');
+    }
+
+    /*************************************************************************
+     * 八点六、个人中心页（#/profile）
+     *************************************************************************/
+    function renderProfilePage() {
+      const totalCorrect = Object.values(state.subjectProgress).reduce((a, b) => a + b.correctCount, 0);
+      const totalAtt = Object.values(state.subjectProgress).reduce((a, b) => a + b.attemptCount, 0);
+      const acc = totalAtt ? Math.round((totalCorrect / totalAtt) * 100) : 0;
+      const groups = loadSharedGroups();
+      const myGroups = groups.filter(g => state.user.groupIds.includes(g.id));
+
+      document.getElementById('app-root').innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-4">
+          <div class="qb-card p-5 sm:p-6 bg-[#FFF6DC] flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-white flex items-center justify-center text-4xl ${state.user.equippedFrame||'frame-none'}">${state.user.avatar}</div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h1 class="text-2xl font-black">${state.user.nickname}</h1>
+                  <span class="px-2 py-0.5 rounded-full border-2 border-[#1E2433] text-xs font-black ${currentAccount.role==='admin'?'bg-[#F2ECFA] text-[#7C5CBF]':'bg-[#E5F5F2] text-[#2A9D8F]'}">${currentAccount.role==='admin'?'管理员':'学生'}</span>
+                </div>
+                <div class="text-xs font-bold text-[#5C6475] mt-0.5">${currentAccount.email}</div>
+                <div class="flex items-center gap-2 mt-1.5">
+                  <code class="px-2 py-0.5 rounded-md bg-white border border-[#1E2433] text-[10px] font-bold">UID: ${currentAccount.uid}</code>
+                  <button onclick="copyUid()" class="qb-btn qb-btn-paper px-2 py-0.5 text-[10px]">复制</button>
+                </div>
+              </div>
+            </div>
+            <div class="text-xs font-bold text-[#5C6475] max-w-xs">
+              🔒 <strong>数据隔离保障：</strong>你的金币、错题、委托和图鉴均独立保存在此账号下，不会与其他学生混淆。
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 修改昵称头像 -->
+            <div class="qb-card p-5 space-y-3">
+              <h2 class="text-base font-black">✏️ 修改资料</h2>
+              <input id="prof-nick" value="${state.user.nickname}" class="w-full border-2 border-[#1E2433] rounded-xl px-3 py-2 text-sm font-bold bg-[#FAF6EE]" />
+              <div class="flex flex-wrap gap-2">
+                ${AVATAR_CHOICES.map(a => `<button onclick="state.user.avatar='${a}';saveState();updateHeader();renderProfilePage()" class="w-9 h-9 rounded-xl border-2 border-[#1E2433] text-lg ${state.user.avatar===a?'bg-[#F4B942]':'bg-white'}">${a}</button>`).join('')}
+              </div>
+              <button onclick="state.user.nickname=document.getElementById('prof-nick').value.trim()||'棋盘冒险家';saveState();updateHeader();renderProfilePage();showToast('资料已保存！')" class="qb-btn qb-btn-teal px-5 py-2 text-xs">保存昵称</button>
+            </div>
+
+            <!-- 班级小组管理 -->
+            <div class="qb-card p-5 space-y-3">
+              <h2 class="text-base font-black">👥 班级 / 学习小组</h2>
+              <div class="flex flex-wrap gap-1.5">
+                ${myGroups.length ? myGroups.map(g => `<span class="px-2.5 py-1 rounded-full bg-[#E5F5F2] border-2 border-[#1E2433] text-xs font-bold">${g.name} (${g.inviteCode})</span>`).join('') : '<span class="text-xs font-bold text-[#5C6475]">暂未加入小组</span>'}
+              </div>
+              <div class="flex gap-2">
+                <input id="join-grp-code" placeholder="输入邀请码（如 STUDY2026）" class="flex-1 border-2 border-[#1E2433] rounded-xl px-3 py-1.5 text-xs font-bold bg-[#FAF6EE]" />
+                <button onclick="joinGroupByCode()" class="qb-btn qb-btn-gold px-3 py-1.5 text-xs">加入</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 档案统计 -->
+          <div class="qb-card p-5">
+            <h2 class="text-base font-black mb-3">📊 我的学习档案</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-[#FFF6DC] border-2 border-[#1E2433]"><div class="text-xl font-black">${state.user.coins}</div><div class="text-[11px] font-bold text-[#5C6475]">当前金币</div></div>
+              <div class="p-3 rounded-xl bg-[#FAF6EE] border-2 border-[#1E2433]"><div class="text-xl font-black">${state.user.totalAnswered}</div><div class="text-[11px] font-bold text-[#5C6475]">总答题数</div></div>
+              <div class="p-3 rounded-xl bg-[#E5F5F2] border-2 border-[#1E2433]"><div class="text-xl font-black text-[#2A9D8F]">${acc}%</div><div class="text-[11px] font-bold text-[#5C6475]">综合正确率</div></div>
+              <div class="p-3 rounded-xl bg-[#F2ECFA] border-2 border-[#1E2433]"><div class="text-xl font-black text-[#7C5CBF]">${state.collection.owned.length}/12</div><div class="text-[11px] font-bold text-[#5C6475]">图鉴收集</div></div>
+            </div>
+          </div>
+
+          <!-- 个人备份与重置 -->
+          <div class="qb-card p-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs font-bold text-[#5C6475]">仅操作当前登录账号（<strong>${state.user.nickname}</strong>），绝不会影响其他学生。</div>
+            <div class="flex gap-2">
+              <button onclick="exportMyBackup()" class="qb-btn qb-btn-paper px-4 py-2 text-xs">📤 导出我的备份 JSON</button>
+              <button onclick="confirmResetMine()" class="qb-btn qb-btn-danger px-4 py-2 text-xs">🗑️ 重置我的进度</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function copyUid() {
+      const ta = document.createElement('textarea');
+      ta.value = currentAccount.uid;
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('UID 已复制！'); } catch { showToast('请手动复制 UID', 'info'); }
+      ta.remove();
+    }
+    function joinGroupByCode() {
+      const code = document.getElementById('join-grp-code').value.trim().toUpperCase();
+      if (!code) return;
+      const gs = loadSharedGroups();
+      const g = gs.find(i => i.inviteCode.toUpperCase() === code);
+      if (!g) { showToast('未找到该邀请码对应的小组', 'error'); return; }
+      if (!state.user.groupIds.includes(g.id)) state.user.groupIds.push(g.id);
+      if (!g.memberIds.includes(currentAccount.uid)) { g.memberIds.push(currentAccount.uid); saveSharedGroups(gs); }
+      saveState(); renderProfilePage(); showToast(`已加入「${g.name}」！`);
+    }
+    function exportMyBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `questboard_${currentAccount.uid}_backup.json`;
+      a.click();
+    }
+    function confirmResetMine() {
+      openModal(`<div class="space-y-4 text-center">
+        <h3 class="text-lg font-black text-[#D64545]">确认重置当前账号进度？</h3>
+        <p class="text-xs font-bold text-[#5C6475]">仅清空「${state.user.nickname}」的金币、错题、委托和图鉴并恢复 50 初始金币，<strong>其他学生不受任何影响</strong>。</p>
+        <div class="flex justify-center gap-3">
+          <button onclick="closeModal()" class="qb-btn qb-btn-sand px-5 py-2 text-xs">取消</button>
+          <button onclick="state=loadUserState(currentAccount);const f=createEmptyUserState(currentAccount);localStorage.setItem(userStateKey(currentAccount.uid),JSON.stringify(f));state=loadUserState(currentAccount);closeModal();updateHeader();renderProfilePage();showToast('当前账号已重置为全新状态','info')" class="qb-btn qb-btn-danger px-5 py-2 text-xs">确认重置</button>
+        </div>
+      </div>`);
+    }
+
+    function renderAdminForbidden() {
+      document.getElementById('app-root').innerHTML = `
+        <div class="max-w-lg mx-auto qb-card p-8 text-center space-y-4">
+          <div class="text-5xl">🔒</div>
+          <h1 class="text-xl font-black">仅限管理员账号访问</h1>
+          <p class="text-xs font-bold text-[#5C6475]">当前登录账号（${state.user.nickname}）为普通学生权限，无权进入后台管理面板。</p>
+          <a href="#/learn" class="qb-btn qb-btn-teal px-6 py-2.5 text-sm">返回学习舞台 →</a>
+        </div>`;
+    }
+
+    /*************************************************************************
+     * 九、默认主页面：课程 #/learn（左目录树 + 右沉浸答题舞台）
+     *************************************************************************/
+    function ensureLearnSession() {
+      if (learnSession && learnSession.q && learnSession.q.isActive && learnSession.subject === state.currentSubject) return;
+      startLearnUnit(state.currentSubject, state.currentUnit, false);
+    }
+
+    function startLearnUnit(subject, unit, rerender = true, bountyOnly = false) {
+      state.currentSubject = subject;
+      state.currentUnit = unit || SUBJECT_META[subject].units[0];
+      saveState();
+      applySubjectTheme(subject);
+      const pool = bountyOnly ? getWrongPool() : state.questions.filter(q => q.isActive && q.subject === subject && q.unit === state.currentUnit);
+      const q = pickSmartQuestion(pool.length ? pool : state.questions.filter(i => i.isActive));
+      learnSession = {
+        subject: bountyOnly ? q.subject : subject,
+        unit: bountyOnly ? '错题复仇池' : state.currentUnit,
+        bountyOnly,
+        q,
+        selected: -1,
+        eliminated: [],
+        hintUsed: false,
+        answered: false,
+        lastRes: null,
+        cooldown: 0,
+        dots: learnSession ? learnSession.dots : [],
+      };
+      if (rerender) renderLearnPage();
+    }
+
+    function buildChaptersHTML() {
+      const subj = state.currentSubject;
+      const meta = SUBJECT_META[subj];
+      const wrongCount = getWrongPool().length;
+      return `
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black tracking-wider text-[#5C6475]">CHAPTERS · 章节目录</span>
+          </div>
+          <!-- 科目切换胶囊 -->
+          <div class="grid grid-cols-2 gap-1.5">
+            ${SUBJECTS.map(s => {
+              const sm = SUBJECT_META[s];
+              const act = s === subj;
+              return `<button onclick="startLearnUnit('${s}','${sm.units[0]}');closeDrawer();"
+                class="qb-btn py-1.5 text-xs ${act?'':'qb-btn-paper'}"
+                style="${act?`background:${sm.color};color:#fff;`:''}">${sm.emoji} ${s}</button>`;
+            }).join('')}
+          </div>
+
+          <!-- 单元手风琴列表 -->
+          <div class="space-y-2.5">
+            ${meta.units.map((u, idx) => {
+              const uqs = state.questions.filter(q => q.isActive && q.subject === subj && q.unit === u);
+              const mastered = uqs.filter(q => (state.questionStats[q.id]?.correctCount || 0) >= 1).length;
+              const pct = uqs.length ? Math.round((mastered / uqs.length) * 100) : 0;
+              const isCur = state.currentUnit === u && !learnSession?.bountyOnly;
+              const rwKey = `${subj}_${u}`;
+              const rwClaimed = !!state.unitRewardClaimed[rwKey];
+              return `
+                <div class="p-3 rounded-2xl border-2 border-[#1E2433] ${isCur ? 'bg-[#FFF6DC] shadow-[3px_3px_0_#1E2433]' : 'bg-[#FFFDF9]'}">
+                  <button onclick="startLearnUnit('${subj}','${u}');closeDrawer();" class="w-full text-left">
+                    <div class="flex items-center justify-between text-xs font-black">
+                      <span>单元 ${idx+1}：${u}</span>
+                      <span>${pct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-[#F3EAD8] border border-[#1E2433] overflow-hidden mt-1.5">
+                      <div class="h-full rounded-full" style="width:${pct}%;background:${meta.color}"></div>
+                    </div>
+                  </button>
+                  <div class="mt-2 pt-2 border-t border-[#1E2433]/10 flex items-center justify-between text-[11px] font-bold">
+                    <span class="text-[#5C6475]">${mastered}/${uqs.length} 已掌握</span>
+                    ${pct >= 60 && !rwClaimed ? `
+                      <button onclick="claimUnitReward('${subj}','${u}')" class="px-2 py-0.5 rounded-full bg-[#F4B942] border border-[#1E2433] font-black text-[10px]">+15 金币</button>
+                    ` : rwClaimed ? `<span class="text-[#2A9D8F]">✓ 已领</span>` : `<span class="text-[#5C6475]">进行中</span>`}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- 错题悬赏池 -->
+          <button onclick="startLearnUnit('${subj}',null,true,true);closeDrawer();" ${wrongCount===0?'disabled':''}
+            class="w-full p-3 rounded-2xl border-2 border-[#1E2433] bg-[#FDECE7] shadow-[3px_3px_0_#1E2433] text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-[#E76F51]">⚔️ 错题复仇池 (2×)</span>
+              <span class="px-2 py-0.5 rounded-full bg-[#E76F51] text-white text-[10px] font-black">${wrongCount} 题</span>
+            </div>
+            <div class="text-[11px] font-bold text-[#5C6475] mt-1">攻克错题获双倍金币奖励</div>
+          </button>
+        </div>`;
+    }
+
+    function claimUnitReward(subj, unit) {
+      const k = `${subj}_${unit}`;
+      if (state.unitRewardClaimed[k]) return;
+      state.unitRewardClaimed[k] = true;
+      state.user.coins += 15;
+      sfx.coin(); saveState(); updateHeader(); renderLearnPage();
+      showToast(`🎉 领取「${unit}」里程碑 +15 金币！`, 'coin');
+    }
+
+    function renderLearnPage() {
+      ensureLearnSession();
+      const root = document.getElementById('app-root');
+      const s = learnSession;
+      const q = s.q;
+      const dm = DIFF_REWARD[q.difficulty] || DIFF_REWARD[1];
+      const isBounty = state.questionStats[q.id]?.lastCorrect === false;
+
+      root.innerHTML = `
+        <div class="flex flex-col md:flex-row gap-4 items-start">
+          <!-- 桌面端左栏：可折叠 CHAPTERS 目录树 -->
+          <aside class="hidden md:block shrink-0 transition-all ${state.sidebarCollapsed ? 'w-14' : 'w-[280px]'}">
+            <div class="qb-card p-3.5 sticky top-20">
+              ${state.sidebarCollapsed ? `
+                <button onclick="state.sidebarCollapsed=false;saveState();renderLearnPage()" title="展开目录"
+                  class="qb-btn qb-btn-gold w-full h-10 text-xs">☰</button>
+              ` : `
+                ${buildChaptersHTML()}
+                <button onclick="state.sidebarCollapsed=true;saveState();renderLearnPage()"
+                  class="qb-btn qb-btn-sand w-full py-1.5 text-xs mt-3">← 收起目录</button>
+              `}
+            </div>
+          </aside>
+
+          <!-- 手机端下拉章节条 -->
+          <div class="md:hidden w-full">
+            <button onclick="openDrawer(buildChaptersHTML())" class="qb-btn qb-btn-paper w-full py-2.5 px-4 justify-between text-sm">
+              <span>${SUBJECT_META[state.currentSubject].emoji} 章节：${state.currentSubject} · ${state.currentUnit}</span>
+              <span>▾</span>
+            </button>
+          </div>
+
+          <!-- 右栏：宽敞沉浸答题舞台 -->
+          <section class="flex-1 w-full min-w-0 space-y-3.5">
+            <!-- 面包屑 + 切换至游乐厅 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+                <span class="px-2.5 py-1 rounded-full border-2 border-[#1E2433]" style="background:var(--subj-soft);color:var(--subj-color)">${q.subject} // ${q.unit}</span>
+                <span class="px-2 py-1 rounded-full border-2 border-[#1E2433]" style="background:${dm.bg};color:${dm.color}">${dm.stars} ${dm.label}</span>
+                ${isBounty ? `<span class="px-2.5 py-1 rounded-full bg-[#E76F51] text-white border-2 border-[#1E2433]">⚔️ 双倍悬赏 2×</span>` : ''}
+              </div>
+              <a href="#/arcade" class="qb-btn qb-btn-gold px-3.5 py-1.5 text-xs">🎮 切换至游乐厅</a>
+            </div>
+
+            <!-- 中央大答题卡 -->
+            <div class="qb-card p-5 sm:p-7">
+              <h2 class="text-lg sm:text-2xl font-black leading-relaxed text-[#1E2433]">${q.question}</h2>
+              ${renderQuestionSVG(q.svg)}
+
+              <!-- 选项：桌面 2x2 / 手机单列竖排 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+                ${q.options.map((opt, idx) => {
+                  let cls = 'qb-option p-4 text-left flex items-center gap-3 font-bold text-sm sm:text-base';
+                  if (s.eliminated.includes(idx)) cls += ' eliminated';
+                  if (s.answered) {
+                    if (idx === q.answerIndex) cls += ' correct';
+                    else if (idx === s.selected) cls += ' wrong';
+                  } else if (s.selected === idx) cls += ' selected';
+                  return `
+                    <button onclick="selectLearnOption(${idx})" ${s.answered || s.eliminated.includes(idx) ? 'disabled' : ''} class="${cls}">
+                      <span class="w-8 h-8 rounded-xl bg-[#F3EAD8] border-2 border-[#1E2433] flex items-center justify-center text-xs font-black shrink-0">${['A','B','C','D'][idx]}</span>
+                      <span class="leading-snug">${opt}</span>
+                    </button>`;
+                }).join('')}
+              </div>
+
+              ${s.hintUsed && !s.answered ? `
+                <div class="mt-4 p-3 rounded-2xl bg-[#FFF6DC] border-2 border-[#1E2433] text-xs font-bold">
+                  💡 <strong>锦囊提示：</strong>${q.explanation.slice(0, Math.max(8, Math.floor(q.explanation.length * 0.45)))}……
+                </div>` : ''}
+
+              ${s.answered ? `
+                <div class="mt-5 p-4 rounded-2xl border-2 border-[#1E2433] ${s.selected===q.answerIndex ? 'bg-[#E5F5F2]' : 'bg-[#FDECEC]'}">
+                  <div class="font-black text-sm ${s.selected===q.answerIndex ? 'text-[#2A9D8F]' : 'text-[#D64545]'}">
+                    ${s.selected===q.answerIndex ? `🎉 回答正确！+${s.lastRes.coins} 金币 · +${s.lastRes.xp} XP` : '💡 答错不扣金币，连击已重置，已加入错题悬赏池'}
+                  </div>
+                  <p class="text-xs sm:text-sm font-medium mt-1.5"><strong>解析：</strong>${q.explanation}</p>
+                </div>` : ''}
+
+              <!-- 底部操作行 -->
+              <div class="mt-5 pt-4 border-t-2 border-[#F3EAD8] flex items-center justify-between gap-3">
+                <button onclick="useHint()" ${s.answered || s.hintUsed ? 'disabled' : ''} class="qb-btn qb-btn-sand px-4 py-2.5 text-xs sm:text-sm">
+                  💡 锦囊 (-5 金币)
+                </button>
+                ${!s.answered ? `
+                  <button id="btn-submit-learn" onclick="submitLearnAnswer(this)" ${s.selected < 0 ? 'disabled' : ''} class="qb-btn qb-btn-teal px-6 py-2.5 text-sm">
+                    提交答案 (Enter)
+                  </button>
+                ` : `
+                  <button id="btn-next-learn" onclick="nextLearnQuestion()" ${s.cooldown > 0 ? 'disabled' : ''} class="qb-btn qb-btn-gold px-6 py-2.5 text-sm">
+                    ${s.cooldown > 0 ? `阅读解析 (${s.cooldown}s)` : '下一题 →'}
+                  </button>
+                `}
+              </div>
+            </div>
+
+            <!-- 底部分段进度条 + 奖励预览 -->
+            <div class="qb-card-sm px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+              <div class="flex items-center gap-1.5">
+                ${Array.from({ length: 10 }).map((_, i) => {
+                  const st = s.dots[i];
+                  const bg = st === true ? '#2A9D8F' : st === false ? '#D64545' : i === s.dots.length ? '#F4B942' : '#F3EAD8';
+                  return `<span class="w-4 h-3 rounded-sm border border-[#1E2433]" style="background:${bg}"></span>`;
+                }).join('')}
+              </div>
+              <span class="text-[#5C6475]">本题奖励：<strong class="text-[#1E2433]">+${dm.coins} 金币 · +${dm.xp} XP</strong></span>
+            </div>
+          </section>
+        </div>`;
+    }
+
+    function selectLearnOption(idx) {
+      if (!learnSession || learnSession.answered) return;
+      sfx.click();
+      learnSession.selected = idx;
+      renderLearnPage();
+    }
+
+    function useHint() {
+      if (!learnSession || learnSession.answered || learnSession.hintUsed) return;
+      if (state.user.coins < 5) { showToast('金币不足 5，先答题赚币吧！', 'error'); return; }
+      state.user.coins -= 5;
+      learnSession.hintUsed = true;
+      const wrongs = [0,1,2,3].filter(i => i !== learnSession.q.answerIndex).sort(() => Math.random() - 0.5).slice(0, 2);
+      learnSession.eliminated = wrongs;
+      if (wrongs.includes(learnSession.selected)) learnSession.selected = -1;
+      sfx.coin(); saveState(); updateHeader(); renderLearnPage();
+    }
+
+    function submitLearnAnswer(btn) {
+      if (!learnSession || learnSession.answered || learnSession.selected < 0) return;
+      const s = learnSession;
+      const ok = s.selected === s.q.answerIndex;
+      s.answered = true;
+      s.lastRes = recordAnswer(s.q, ok, btn);
+      s.dots.push(ok);
+      if (s.dots.length > 10) s.dots.shift();
+
+      if (!ok) {
+        s.cooldown = 3;
+        renderLearnPage();
+        if (activeCooldown) clearInterval(activeCooldown);
+        activeCooldown = setInterval(() => {
+          s.cooldown -= 1;
+          const b = document.getElementById('btn-next-learn');
+          if (s.cooldown <= 0) {
+            clearInterval(activeCooldown); activeCooldown = null;
+            if (b) { b.disabled = false; b.textContent = '下一题 →'; }
+          } else if (b) b.textContent = `阅读解析 (${s.cooldown}s)`;
+        }, 1000);
+      } else {
+        renderLearnPage();
+      }
+    }
+
+    function nextLearnQuestion() {
+      if (!learnSession || !learnSession.answered || learnSession.cooldown > 0) return;
+      sfx.click();
+      const pool = learnSession.bountyOnly ? getWrongPool() : state.questions.filter(q => q.isActive && q.subject === state.currentSubject && q.unit === state.currentUnit);
+      learnSession.q = pickSmartQuestion(pool.length ? pool : state.questions.filter(i => i.isActive));
+      learnSession.selected = -1;
+      learnSession.eliminated = [];
+      learnSession.hintUsed = false;
+      learnSession.answered = false;
+      learnSession.lastRes = null;
+      renderLearnPage();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (getRoute() !== 'learn' || !learnSession) return;
+      if (['1','2','3','4'].includes(e.key) && !learnSession.answered) selectLearnOption(Number(e.key) - 1);
+      else if (e.key === 'Enter') {
+        if (!learnSession.answered && learnSession.selected >= 0) submitLearnAnswer(document.getElementById('btn-submit-learn'));
+        else if (learnSession.answered && learnSession.cooldown <= 0) nextLearnQuestion();
+      }
+    });
+
+    /*************************************************************************
+     * 十四、排行榜 #/ranking（真实合并所有已注册学生独立成绩）
+     *************************************************************************/
+    let rankScope = 'group', rankPeriod = 'total';
+    function renderRankingPage() {
+      const s = state.currentSubject, m = SUBJECT_META[s];
+      const realAccs = loadAccounts();
+      const realEntries = realAccs.map(acc => {
+        const st = acc.uid === currentAccount.uid ? state : loadUserState(acc);
+        const prog = st.subjectProgress[s] || { xp: 0, weeklyCorrect: 0, unitsCleared: 0 };
+        return {
+          uid: acc.uid,
+          nickname: st.user.nickname + (acc.uid === currentAccount.uid ? ' (我)' : ''),
+          avatar: st.user.avatar,
+          frame: st.user.equippedFrame,
+          xp: prog.xp || 0,
+          weekly: prog.weeklyCorrect || 0,
+          units: prog.unitsCleared || 0,
+          groupIds: st.user.groupIds || [],
+          me: acc.uid === currentAccount.uid,
+          isReal: true,
+        };
+      });
+      const npcEntries = state.friends.map(f => ({
+        uid: f.uid, nickname: f.nickname, avatar: f.avatar, frame: f.frame,
+        xp: f.xp[s] || 0, weekly: f.weekly[s] || 0, units: f.units[s] || 0,
+        groupIds: f.groupIds || [], me: false, isReal: false,
+      }));
+      const list = [...realEntries, ...npcEntries]
+        .filter(e => rankScope === 'global' || e.groupIds.some(gid => state.user.groupIds.includes(gid)) || e.me)
+        .sort((a, b) => rankPeriod === 'weekly' ? b.weekly - a.weekly : b.xp - a.xp);
+
+      const me = list.find(i => i.me);
+      const myIdx = list.findIndex(i => i.me);
+      const prev = myIdx > 0 ? list[myIdx - 1] : null;
+      const gap = prev && me ? Math.max(1, rankPeriod === 'weekly' ? prev.weekly - me.weekly + 1 : Math.ceil((prev.xp - me.xp) / 15)) : 0;
+
+      document.getElementById('app-root').innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">${SUBJECTS.map(sj => `<button onclick="state.currentSubject='${sj}';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${sj===s?'':'qb-btn-paper'}" style="${sj===s?`background:${SUBJECT_META[sj].color};color:#fff`:''}">${SUBJECT_META[sj].emoji} ${sj}</button>`).join('')}</div>
+            <div class="flex gap-1.5">
+              <button onclick="rankScope='group';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankScope==='group'?'qb-btn-gold':'qb-btn-paper'}">小组榜</button>
+              <button onclick="rankScope='global';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankScope==='global'?'qb-btn-gold':'qb-btn-paper'}">全服榜</button>
+              <button onclick="rankPeriod='total';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankPeriod==='total'?'qb-btn-teal':'qb-btn-paper'}">总榜</button>
+              <button onclick="rankPeriod='weekly';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankPeriod==='weekly'?'qb-btn-teal':'qb-btn-paper'}">周榜</button>
+            </div>
+          </div>
+          ${prev ? `<div class="qb-card-sm p-3 bg-[#FFF6DC] text-xs font-black">🚀 再答对约 ${gap} 题即可超过上一名同学：${prev.nickname}！</div>` : ''}
+          <div class="qb-card divide-y-2 divide-[#F3EAD8]">
+            ${list.map((e, i) => `
+              <div class="p-3.5 flex items-center justify-between gap-2 ${e.me?'bg-[#E5F5F2]':''}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-6 text-center font-black">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</span>
+                  <span class="w-9 h-9 rounded-full bg-white flex items-center justify-center text-lg shrink-0 ${e.frame||'frame-none'}">${e.avatar}</span>
+                  <div class="min-w-0">
+                    <div class="font-black text-sm truncate flex items-center gap-1.5">${e.nickname} ${e.isReal?'<span class="px-1.5 py-0.2 rounded-full bg-[#FFF6DC] border border-[#1E2433] text-[9px]">真实账号</span>':''}</div>
+                    <div class="text-[11px] font-bold text-[#5C6475]">Lv.${xpToStage(e.xp).stage} · 已通 ${e.units}/3 单元</div>
+                  </div>
+                </div>
+                <span class="font-black text-sm shrink-0" style="color:${m.color}">${rankPeriod==='weekly'?`${e.weekly} 题`:`${e.xp} XP`}</span>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    /*************************************************************************
+     * 十五、后台管理沙盒 #/admin（汇总所有已注册学生独立数据）
+     *************************************************************************/
+    function renderQuestsPage() {
+      const root = document.getElementById('app-root');
+      root.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-black">📜 委托板 Notice Board</h1>
+              <p class="text-xs font-bold text-[#5C6475] mt-0.5">完成每日冒险委托，撕下奖励印章，赢取丰厚金币与经验！</p>
+            </div>
+            <button onclick="state.dailyQuests=defaultDailyQuests();saveState();updateHeader();renderQuestsPage();showToast('已刷新今日委托！','info')" class="qb-btn qb-btn-sand px-4 py-2 text-xs">🔄 刷新今日委托（演示）</button>
+          </div>
+
+          <div class="cork-board p-4 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              ${state.dailyQuests.map((q, i) => {
+                const done = q.progress >= q.target;
+                const pct = Math.round((q.progress / q.target) * 100);
+                const tilt = i % 2 === 0 ? 'rotate-[-0.8deg]' : 'rotate-[0.8deg]';
+                return `
+                  <div class="relative qb-card p-5 transition hover:rotate-0 ${tilt} ${done && !q.claimed ? 'ring-4 ring-[#F4B942]' : ''}">
+                    <!-- 顶部彩色图钉 SVG -->
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full border-2 border-[#1E2433] shadow-[1px_2px_0_#1E2433]" style="background:${q.pin}"></div>
+                    <div class="flex items-center justify-between mb-2 mt-1">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-black border border-[#1E2433] bg-[#F3EAD8]">${q.tag}</span>
+                      <span class="text-xs font-black text-[#B45309]">+${q.rewardCoins} 🪙${q.rewardXp?` · +${q.rewardXp} XP`:''}</span>
+                    </div>
+                    <h3 class="text-base font-black text-[#1E2433]">${q.title}</h3>
+                    <div class="mt-3">
+                      <div class="flex justify-between text-[11px] font-bold text-[#5C6475] mb-1">
+                        <span>进度</span><span>${q.progress} / ${q.target}</span>
+                      </div>
+                      <div class="w-full h-3 rounded-full bg-[#F3EAD8] border-2 border-[#1E2433] overflow-hidden">
+                        <div class="h-full rounded-full transition-all" style="width:${pct}%;background:${done?'#2A9D8F':'#F4B942'}"></div>
+                      </div>
+                    </div>
+                    <div class="mt-4">
+                      ${q.claimed ? `
+                        <button disabled class="qb-btn qb-btn-sand w-full py-2 text-xs">已完成并领取</button>
+                        <div class="quest-stamp">已领取</div>
+                      ` : done ? `
+                        <button onclick="claimQuest('${q.id}', this)" class="qb-btn qb-btn-teal w-full py-2 text-xs">🎉 领取奖励</button>
+                      ` : `
+                        <button onclick="goQuest('${q.id}')" class="qb-btn qb-btn-paper w-full py-2 text-xs">去完成 →</button>
+                      `}
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function claimQuest(id, btn) {
+      const q = state.dailyQuests.find(i => i.id === id);
+      if (!q || q.claimed || q.progress < q.target) return;
+      q.claimed = true;
+      state.user.coins += q.rewardCoins;
+      if (q.rewardXp) state.subjectProgress[state.currentSubject].xp += q.rewardXp;
+      sfx.stamp();
+      flyCoins(btn, 4);
+      saveState(); updateHeader(); renderQuestsPage();
+      showToast(`已领取「${q.title}」+${q.rewardCoins} 金币！`, 'coin');
+    }
+
+    function goQuest(id) {
+      const q = state.dailyQuests.find(i => i.id === id);
+      if (!q) return;
+      if (q.subject) { state.currentSubject = q.subject; state.currentUnit = SUBJECT_META[q.subject].units[0]; saveState(); }
+      window.location.hash = q.route;
+    }
+
+    /*************************************************************************
+     * 十一、队列总览页 #/queue（Bento Grid）
+     *************************************************************************/
+    function renderQueuePage() {
+      const root = document.getElementById('app-root');
+      const totalCorrect = Object.values(state.subjectProgress).reduce((a, b) => a + b.correctCount, 0);
+      const totalAtt = Object.values(state.subjectProgress).reduce((a, b) => a + b.attemptCount, 0);
+      const acc = totalAtt ? Math.round((totalCorrect / totalAtt) * 100) : 0;
+      const claimable = countClaimableQuests();
+
+      root.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2 qb-card p-6 bg-[#FFF6DC] flex flex-col justify-between">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#F4B942] border-2 border-[#1E2433] text-xs font-black">继续你的冒险</span>
+              <h1 class="text-2xl font-black mt-3">${SUBJECT_META[state.currentSubject].emoji} ${state.currentSubject} · ${state.currentUnit}</h1>
+              <p class="text-sm font-bold text-[#5C6475] mt-1">当前钱包拥有 ${state.user.coins} 枚筹码金币，连胜 ${state.streak} 题。</p>
+            </div>
+            <div class="flex flex-wrap gap-3 mt-5">
+              <a href="#/learn" class="qb-btn qb-btn-teal px-6 py-2.5 text-sm">继续答题 →</a>
+              <a href="#/quests" class="qb-btn qb-btn-paper px-5 py-2.5 text-sm">委托板 (${claimable} 可领)</a>
+            </div>
+          </div>
+
+          <div class="qb-card p-5 space-y-3">
+            <div class="text-sm font-black">📊 今日战绩</div>
+            <div class="grid grid-cols-2 gap-2.5 text-center">
+              <div class="p-3 rounded-xl bg-[#FAF6EE] border-2 border-[#1E2433]">
+                <div class="text-xl font-black">${state.user.totalAnswered}</div>
+                <div class="text-[11px] font-bold text-[#5C6475]">累计答题</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#E5F5F2] border-2 border-[#1E2433]">
+                <div class="text-xl font-black text-[#2A9D8F]">${acc}%</div>
+                <div class="text-[11px] font-bold text-[#5C6475]">总正确率</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#FDECE7] border-2 border-[#1E2433]">
+                <div class="text-xl font-black text-[#E76F51]">${state.bestStreak}</div>
+                <div class="text-[11px] font-bold text-[#5C6475]">最高连对</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#F2ECFA] border-2 border-[#1E2433]">
+                <div class="text-xl font-black text-[#7C5CBF]">${state.collection.owned.length}/12</div>
+                <div class="text-[11px] font-bold text-[#5C6475]">图鉴收集</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 四科书架 -->
+          <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${SUBJECTS.map(s => {
+              const m = SUBJECT_META[s];
+              const p = state.subjectProgress[s];
+              const stg = xpToStage(p.xp);
+              return `
+                <button onclick="startLearnUnit('${s}','${m.units[0]}');location.hash='#/learn'" class="qb-card p-5 text-left hover:-translate-y-1 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="text-3xl">${m.emoji}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-black border-2 border-[#1E2433]" style="background:${m.soft};color:${m.color}">Lv.${stg.stage}</span>
+                  </div>
+                  <div class="text-lg font-black mt-3">${s}</div>
+                  <div class="text-xs font-bold text-[#5C6475] mt-0.5">${p.xp} XP · ${stg.title}</div>
+                  <div class="w-full h-2.5 rounded-full bg-[#F3EAD8] border border-[#1E2433] overflow-hidden mt-3">
+                    <div class="h-full" style="width:${stg.cur}%;background:${m.color}"></div>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>`;
+    }
+
+    /*************************************************************************
+     * 十二、自定义综合考卷 #/exam（葡萄紫 --plum）
+     *************************************************************************/
+    let activeExam = null;
+    function renderExamPage() {
+      if (activeExam) {
+        if (activeExam.done) renderExamResult();
+        else renderExamTaking();
+        return;
+      }
+      const root = document.getElementById('app-root');
+      const d = state.paperDraft;
+      const units = SUBJECT_META[d.subject].units;
+      const pool = state.questions.filter(q => q.isActive && q.subject === d.subject && d.units.includes(q.unit));
+
+      root.innerHTML = `
+        <div class="max-w-3xl mx-auto qb-card p-5 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h1 class="text-2xl font-black text-[#7C5CBF]">📜 自定义综合考卷</h1>
+              <p class="text-xs font-bold text-[#5C6475] mt-0.5">跨单元 ≥ 2 个享 +20% 金币加成，正确率 ≥ 90% 开宝箱！</p>
+            </div>
+            ${d.units.length >= 2 ? `<span class="qb-pill bg-[#F2ECFA] text-[#7C5CBF] px-3 py-1 text-xs font-black">🎁 +20% 加成</span>` : ''}
+          </div>
+          <div>
+            <div class="text-xs font-black mb-2">1. 选择科目</div>
+            <div class="flex flex-wrap gap-2">
+              ${SUBJECTS.map(s => `<button onclick="state.paperDraft.subject='${s}';state.paperDraft.units=[...SUBJECT_META['${s}'].units.slice(0,2)];renderExamPage()" class="qb-btn px-4 py-2 text-xs ${d.subject===s?'qb-btn-plum':'qb-btn-paper'}">${SUBJECT_META[s].emoji} ${s}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-black mb-2">2. 勾选考核单元</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${units.map(u => {
+                const ck = d.units.includes(u);
+                return `<button onclick="toggleExamUnit('${u}')" class="p-3 rounded-2xl border-2 border-[#1E2433] text-left font-bold text-xs ${ck?'bg-[#F2ECFA] shadow-[3px_3px_0_#1E2433]':'bg-[#FFFDF9]'}">${ck?'☑':'☐'} ${u}</button>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="text-xs font-black mb-2">3. 题量（当前池 ${pool.length} 题）</div>
+              <div class="flex gap-2">
+                ${[5,10,15,20].map(n => `<button onclick="state.paperDraft.count=${n};renderExamPage()" class="qb-btn flex-1 py-2 text-xs ${d.count===n?'qb-btn-plum':'qb-btn-paper'}">${n}题</button>`).join('')}
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-black mb-2">4. 策略</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[['balanced','均衡'],['weak','薄弱'],['difficulty','难度']].map(([id,lbl]) => `<button onclick="state.paperDraft.strategy='${id}';renderExamPage()" class="qb-btn py-2 text-xs ${d.strategy===id?'qb-btn-plum':'qb-btn-paper'}">${lbl}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <button onclick="startExam()" class="qb-btn qb-btn-gold w-full py-3.5 text-sm">开始综合考卷 (${Math.min(d.count, pool.length)} 题) →</button>
+        </div>`;
+    }
+    function toggleExamUnit(u) {
+      const i = state.paperDraft.units.indexOf(u);
+      if (i >= 0) { if (state.paperDraft.units.length === 1) return; state.paperDraft.units.splice(i, 1); }
+      else state.paperDraft.units.push(u);
+      renderExamPage();
+    }
+    function startExam() {
+      const d = state.paperDraft;
+      const pool = state.questions.filter(q => q.isActive && q.subject === d.subject && d.units.includes(q.unit));
+      const qs = [...pool].sort(() => Math.random() - 0.5).slice(0, Math.min(d.count, pool.length));
+      activeExam = { subject: d.subject, units: [...d.units], qs, ans: {}, idx: 0, done: false, res: null };
+      renderExamPage();
+    }
+    function renderExamTaking() {
+      const p = activeExam, q = p.qs[p.idx];
+      document.getElementById('app-root').innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <button onclick="activeExam=null;renderExamPage()" class="qb-btn qb-btn-sand px-3 py-1.5 text-xs">退出</button>
+            <span class="text-sm font-black">第 ${p.idx+1} / ${p.qs.length} 题</span>
+            <button onclick="finishExam()" class="qb-btn qb-btn-teal px-4 py-1.5 text-xs">交卷结算</button>
+          </div>
+          <div class="qb-card p-6">
+            <h2 class="text-lg font-black mb-5">${q.question}</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${q.options.map((o, i) => `<button onclick="activeExam.ans['${q.id}']=${i};sfx.click();renderExamTaking()" class="qb-option p-4 text-left font-bold text-sm ${p.ans[q.id]===i?'selected':''}">${['A','B','C','D'][i]}. ${o}</button>`).join('')}
+            </div>
+            <div class="flex justify-between mt-5">
+              <button onclick="if(activeExam.idx>0){activeExam.idx--;renderExamTaking();}" ${p.idx===0?'disabled':''} class="qb-btn qb-btn-paper px-4 py-2 text-xs">← 上一题</button>
+              <button onclick="if(activeExam.idx<activeExam.qs.length-1){activeExam.idx++;renderExamTaking();}else finishExam();" class="qb-btn qb-btn-plum px-5 py-2 text-xs">${p.idx===p.qs.length-1?'交卷':'下一题 →'}</button>
+            </div>
+          </div>
+        </div>`;
+    }
+    function finishExam() {
+      const p = activeExam;
+      let ok = 0, coins = 0;
+      p.qs.forEach(q => {
+        const right = p.ans[q.id] === q.answerIndex;
+        if (right) { ok++; coins += (DIFF_REWARD[q.difficulty]||DIFF_REWARD[1]).coins; }
+        recordAnswer(q, right);
+      });
+      const acc = Math.round((ok / p.qs.length) * 100);
+      if (p.units.length >= 2) {
+        const bonus = Math.round(coins * 0.2);
+        state.user.coins += bonus; coins += bonus;
+        advanceQuest('q_exam1', 1);
+      }
+      if (acc >= 90) { state.user.coins += 30; sfx.chest(); showToast('🎁 正确率≥90%，宝箱奖励 +30 金币！', 'coin'); }
+      saveState(); updateHeader();
+      p.done = true; p.res = { ok, total: p.qs.length, acc, coins };
+      renderExamResult();
+    }
+    function renderExamResult() {
+      const r = activeExam.res;
+      document.getElementById('app-root').innerHTML = `
+        <div class="max-w-2xl mx-auto qb-card p-7 text-center space-y-4">
+          <div class="text-5xl font-black text-[#2A9D8F]">${r.acc}%</div>
+          <div class="text-sm font-bold">答对 ${r.ok}/${r.total} 题 · 获得 +${r.coins} 金币</div>
+          <button onclick="activeExam=null;renderExamPage()" class="qb-btn qb-btn-plum px-6 py-2.5 text-sm">再组一套考卷</button>
+        </div>`;
+    }
+
+    /*************************************************************************
+     * 十三、游乐厅（3 款手账小游戏 + 盲盒抽卡图鉴）#/arcade
+     *************************************************************************/
+    let arcadeTab = 'games';
+    function renderArcadePage() {
+      const root = document.getElementById('app-root');
+      root.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-2">
+              <button onclick="arcadeTab='games';renderArcadePage()" class="qb-btn px-4 py-2 text-xs ${arcadeTab==='games'?'qb-btn-gold':'qb-btn-paper'}">🎮 小游戏街机厅</button>
+              <button onclick="arcadeTab='gacha';renderArcadePage()" class="qb-btn px-4 py-2 text-xs ${arcadeTab==='gacha'?'qb-btn-gold':'qb-btn-paper'}">🎁 盲盒抽卡 & 图鉴</button>
+            </div>
+            <span class="qb-pill bg-[#FFF6DC] px-3 py-1 text-xs font-black">当前余额：${state.user.coins} 🪙</span>
+          </div>
+          <div id="arcade-body"></div>
+        </div>`;
+      const body = document.getElementById('arcade-body');
+      if (arcadeTab === 'gacha') renderGachaSection(body);
+      else renderGamesSection(body);
+    }
+
+    function renderGamesSection(body) {
+      const can = state.user.coins >= 10;
+      const games = [
+        { id: 'rain', name: '金币雨大作战', desc: '左右移动接金币与宝石，避开炸弹！', emoji: '🌧️', bg: '#FFF6DC' },
+        { id: 'g2048', name: '棋盘 2048', desc: '暖手账配色滑动合并数字，达高分！', emoji: '🎲', bg: '#E5F5F2' },
+        { id: 'brick', name: '砖块冲冲冲', desc: '弹球击碎彩色砖块墙，双端支持！', emoji: '🧱', bg: '#FDECE7' },
+      ];
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          ${games.map(g => `
+            <div class="qb-card p-5 flex flex-col justify-between" style="background:${g.bg}">
+              <div>
+                <div class="text-5xl mb-3">${g.emoji}</div>
+                <h3 class="text-lg font-black">${g.name}</h3>
+                <p class="text-xs font-bold text-[#5C6475] mt-1">${g.desc}</p>
+              </div>
+              <div class="mt-4">
+                ${can ? `<button onclick="launchGame('${g.id}')" class="qb-btn qb-btn-gold w-full py-2.5 text-xs">投币开局 (-10 金币)</button>`
+                      : `<a href="#/learn" class="qb-btn qb-btn-teal w-full py-2.5 text-xs">金币不足，去赚币 →</a>`}
+              </div>
+            </div>`).join('')}
+        </div>
+        <div id="game-stage" class="mt-4"></div>`;
+    }
+
+    function launchGame(id) {
+      if (state.user.coins < 10) return;
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      state.user.coins -= 10;
+      advanceQuest('q_arcade1', 1);
+      sfx.coin(); saveState(); updateHeader();
+      if (id === 'rain') startCoinRain();
+      else if (id === 'g2048') start2048();
+      else startBrick();
+    }
+
+    function startCoinRain() {
+      const stage = document.getElementById('game-stage');
+      stage.innerHTML = `<div class="qb-card p-4 max-w-lg mx-auto">
+        <div class="flex justify-between text-xs font-black mb-2"><span>🌧️ 金币雨大作战</span><span>得分: <b id="cr-s">0</b> · 时间: <b id="cr-t">30</b>s</span></div>
+        <canvas id="cr-c" class="qb-canvas" width="440" height="320"></canvas>
+        <div class="flex justify-between mt-2 text-xs font-bold text-[#5C6475]"><span>键盘方向键或手指拖动</span><button onclick="if(activeCleanup)activeCleanup();renderArcadePage()" class="qb-btn qb-btn-sand px-3 py-1 text-xs">退出</button></div>
+      </div>`;
+      const cv = document.getElementById('cr-c'), ctx = cv.getContext('2d');
+      let px = 180, pw = 76, score = 0, t = 30, alive = true, items = [];
+      const timer = setInterval(() => { if (!alive) return; t--; document.getElementById('cr-t').textContent = t; if (t <= 0) { alive = false; const bonus = Math.floor(score / 10); state.user.coins += bonus; saveState(); updateHeader(); showToast(`结束！得分 ${score}，奖 +${bonus} 金币`, 'coin'); } }, 1000);
+      const sp = setInterval(() => { if (!alive) return; items.push({ x: 20 + Math.random()*400, y: -15, vy: 2.8 + Math.random()*2, bomb: Math.random()<0.2 }); }, 500);
+      const mv = (cx) => { const r = cv.getBoundingClientRect(); px = Math.max(0, Math.min(440-pw, (cx - r.left)/r.width*440 - pw/2)); };
+      cv.addEventListener('mousemove', e => mv(e.clientX));
+      cv.addEventListener('touchmove', e => { if (e.touches[0]) mv(e.touches[0].clientX); }, { passive: true });
+      let raf;
+      function loop() {
+        ctx.clearRect(0,0,440,320);
+        if (alive) {
+          items.forEach(i => i.y += i.vy);
+          items = items.filter(i => {
+            if (i.y >= 278 && i.y <= 306 && i.x >= px-8 && i.x <= px+pw+8) {
+              if (i.bomb) { score = Math.max(0, score-5); sfx.wrong(); } else { score += 5; sfx.click(); }
+              document.getElementById('cr-s').textContent = score;
+              return false;
+            }
+            return i.y < 340;
+          });
+        }
+        ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+        items.forEach(i => ctx.fillText(i.bomb?'💣':'🪙', i.x, i.y));
+        ctx.fillStyle = '#F4B942'; ctx.strokeStyle = '#1E2433'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(px, 286, pw, 22, 8); ctx.fill(); ctx.stroke();
+        raf = requestAnimationFrame(loop);
+      }
+      raf = requestAnimationFrame(loop);
+      activeCleanup = () => { cancelAnimationFrame(raf); clearInterval(timer); clearInterval(sp); };
+    }
+
+    function start2048() {
+      const stage = document.getElementById('game-stage');
+      let g = Array(4).fill(0).map(()=>Array(4).fill(0)), score = 0;
+      const add = () => { const e = []; g.forEach((r,ri)=>r.forEach((v,ci)=>{if(!v)e.push([ri,ci]);})); if(e.length){const [r,c]=e[Math.floor(Math.random()*e.length)]; g[r][c]=Math.random()<0.85?2:4;} };
+      add(); add();
+      const slide = r => { let a=r.filter(Boolean); for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;score+=a[i];a[i+1]=0;} a=a.filter(Boolean); while(a.length<4)a.push(0); return a; };
+      window.qb2048Move = (d) => {
+        const b = JSON.stringify(g);
+        if(d==='l') g=g.map(slide);
+        if(d==='r') g=g.map(r=>slide([...r].reverse()).reverse());
+        if(d==='u'||d==='d'){ for(let c=0;c<4;c++){let col=g.map(r=>r[c]); if(d==='d')col.reverse(); col=slide(col); if(d==='d')col.reverse(); for(let r=0;r<4;r++)g[r][c]=col[r];}}
+        if(JSON.stringify(g)!==b){sfx.click();add();draw();}
+      };
+      const draw = () => {
+        stage.innerHTML = `<div class="qb-card p-4 max-w-sm mx-auto">
+          <div class="flex justify-between text-xs font-black mb-2"><span>🎲 棋盘 2048</span><span>分数: ${score}</span></div>
+          <div class="grid grid-cols-4 gap-2 p-2 rounded-2xl bg-[#E2C799] border-2 border-[#1E2433]">
+            ${g.flat().map(v=>`<div class="aspect-square rounded-xl border-2 border-[#1E2433] flex items-center justify-center font-black text-lg ${v?`t-${Math.min(v,2048)}`:'bg-[#FAF6EE]/60 text-transparent'}">${v||0}</div>`).join('')}
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 mt-3">
+            <button onclick="qb2048Move('l')" class="qb-btn qb-btn-paper py-1.5">←</button>
+            <button onclick="qb2048Move('u')" class="qb-btn qb-btn-paper py-1.5">↑</button>
+            <button onclick="qb2048Move('d')" class="qb-btn qb-btn-paper py-1.5">↓</button>
+            <button onclick="qb2048Move('r')" class="qb-btn qb-btn-paper py-1.5">→</button>
+          </div>
+        </div>`;
+      };
+      draw();
+    }
+
+    function startBrick() {
+      const stage = document.getElementById('game-stage');
+      stage.innerHTML = `<div class="qb-card p-4 max-w-lg mx-auto">
+        <div class="flex justify-between text-xs font-black mb-2"><span>🧱 砖块冲冲冲</span><span>得分: <b id="bb-s">0</b></span></div>
+        <canvas id="bb-c" class="qb-canvas" width="440" height="300"></canvas>
+      </div>`;
+      const cv = document.getElementById('bb-c'), ctx = cv.getContext('2d');
+      let px = 180, pw = 80, b = { x:220, y:240, vx:3, vy:-3 }, score = 0;
+      const cols = ['#E76F51','#F4B942','#2A9D8F','#7C5CBF'];
+      const br = []; for(let r=0;r<4;r++) for(let c=0;c<6;c++) br.push({x:22+c*66,y:24+r*24,w:58,h:16,c:cols[r],a:true});
+      const mv = (cx) => { const r = cv.getBoundingClientRect(); px = Math.max(0, Math.min(440-pw, (cx - r.left)/r.width*440 - pw/2)); };
+      cv.addEventListener('mousemove', e => mv(e.clientX));
+      cv.addEventListener('touchmove', e => { if (e.touches[0]) mv(e.touches[0].clientX); }, { passive: true });
+      let raf;
+      function loop() {
+        ctx.clearRect(0,0,440,300);
+        b.x+=b.vx; b.y+=b.vy;
+        if(b.x<8||b.x>432)b.vx*=-1; if(b.y<8)b.vy*=-1;
+        if(b.y>=264&&b.y<=278&&b.x>=px&&b.x<=px+pw&&b.vy>0){b.vy*=-1;sfx.click();}
+        if(b.y>310){b={x:220,y:240,vx:3,vy:-3};}
+        br.forEach(k=>{if(!k.a)return; if(b.x>=k.x&&b.x<=k.x+k.w&&b.y>=k.y&&b.y<=k.y+k.h){k.a=false;b.vy*=-1;score+=10;document.getElementById('bb-s').textContent=score;sfx.coin();}});
+        br.forEach(k=>{if(!k.a)return; ctx.fillStyle=k.c; ctx.strokeStyle='#1E2433'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.roundRect(k.x,k.y,k.w,k.h,5); ctx.fill(); ctx.stroke();});
+        ctx.fillStyle='#2A9D8F'; ctx.strokeStyle='#1E2433'; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(px,272,pw,14,6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle='#F4B942'; ctx.beginPath(); ctx.arc(b.x,b.y,8,0,Math.PI*2); ctx.fill(); ctx.stroke();
+        raf = requestAnimationFrame(loop);
+      }
+      raf = requestAnimationFrame(loop);
+      activeCleanup = () => cancelAnimationFrame(raf);
+    }
+
+    function renderGachaSection(body) {
+      body.innerHTML = `
+        <div class="qb-card p-5 mb-4 flex flex-wrap items-center justify-between gap-3 bg-[#FFF6DC]">
+          <div>
+            <h2 class="text-lg font-black">🎁 盲盒抽卡与装扮图鉴</h2>
+            <p class="text-xs font-bold text-[#5C6475]">已收集 ${state.collection.owned.length}/${COLLECTION_ITEMS.length} · 装备头像框可同步展示在顶栏与排行榜</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="drawGacha(1)" class="qb-btn qb-btn-gold px-4 py-2 text-xs">单抽 (-15币)</button>
+            <button onclick="drawGacha(10)" class="qb-btn qb-btn-plum px-4 py-2 text-xs">十连抽 (-120币)</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${COLLECTION_ITEMS.map(item => {
+            const has = state.collection.owned.includes(item.id);
+            const rm = RARITY_META[item.rarity];
+            const eq = item.type==='frame' && state.user.equippedFrame===item.frame;
+            return `<div class="qb-card p-3.5 text-center ${has?'':'opacity-50 grayscale'}">
+              <div class="w-14 h-14 mx-auto rounded-2xl border-2 border-[#1E2433] flex items-center justify-center text-3xl" style="background:${rm.bg}">${item.emoji}</div>
+              <div class="text-xs font-black mt-2">${item.name}</div>
+              <div class="text-[10px] font-bold" style="color:${rm.color}">${rm.label}</div>
+              ${has && item.type==='frame' ? `<button onclick="state.user.equippedFrame='${item.frame}';saveState();updateHeader();renderArcadePage()" class="qb-btn mt-2 w-full py-1 text-[11px] ${eq?'qb-btn-teal':'qb-btn-paper'}">${eq?'已装备':'装备'}</button>` : ''}
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function drawGacha(n) {
+      const cost = n === 10 ? 120 : 15;
+      if (state.user.coins < cost) { showToast(`金币不足 ${cost}`, 'error'); return; }
+      state.user.coins -= cost;
+      advanceQuest('q_gacha1', 1);
+      sfx.chest();
+      const got = [];
+      for (let i=0;i<n;i++) {
+        const item = COLLECTION_ITEMS[Math.floor(Math.random()*COLLECTION_ITEMS.length)];
+        if (!state.collection.owned.includes(item.id)) state.collection.owned.push(item.id);
+        got.push(item);
+      }
+      saveState(); updateHeader(); renderArcadePage();
+      openModal(`<div class="text-center"><h3 class="text-lg font-black mb-3">开箱结果（${n}抽）</h3><div class="flex flex-wrap justify-center gap-2 mb-4">${got.map(i=>`<div class="px-3 py-2 rounded-xl border-2 border-[#1E2433] bg-[#FAF6EE] text-xs font-bold">${i.emoji} ${i.name}</div>`).join('')}</div><button onclick="closeModal()" class="qb-btn qb-btn-gold px-6 py-2 text-sm">收下</button></div>`);
+    }
+
+    /*************************************************************************
+     * 十四、排行榜 #/ranking
+     *************************************************************************/
+    let rankScope = 'group', rankPeriod = 'total';
+    function renderRankingPage() {
+      const s = state.currentSubject, m = SUBJECT_META[s], p = state.subjectProgress[s];
+      const me = { uid: 'me', nickname: state.user.nickname + ' (我)', avatar: state.user.avatar, frame: state.user.equippedFrame, xp: p.xp, weekly: p.weeklyCorrect, units: p.unitsCleared, me: true };
+      const list = [...state.friends.filter(f => rankScope==='global' || f.groupIds.includes('grp_2026')).map(f => ({
+        nickname: f.nickname, avatar: f.avatar, frame: f.frame, xp: f.xp[s]||0, weekly: f.weekly[s]||0, units: f.units[s]||0
+      })), me].sort((a,b)=> rankPeriod==='weekly'? b.weekly-a.weekly : b.xp-a.xp);
+
+      const myIdx = list.findIndex(i => i.me);
+      const prev = myIdx > 0 ? list[myIdx - 1] : null;
+      const gap = prev ? Math.max(1, rankPeriod==='weekly' ? prev.weekly - me.weekly + 1 : Math.ceil((prev.xp - me.xp)/15)) : 0;
+
+      document.getElementById('app-root').innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">${SUBJECTS.map(sj => `<button onclick="state.currentSubject='${sj}';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${sj===s?'':'qb-btn-paper'}" style="${sj===s?`background:${SUBJECT_META[sj].color};color:#fff`:''}">${SUBJECT_META[sj].emoji} ${sj}</button>`).join('')}</div>
+            <div class="flex gap-1.5">
+              <button onclick="rankScope='group';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankScope==='group'?'qb-btn-gold':'qb-btn-paper'}">小组榜</button>
+              <button onclick="rankScope='global';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankScope==='global'?'qb-btn-gold':'qb-btn-paper'}">全服榜</button>
+              <button onclick="rankPeriod='total';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankPeriod==='total'?'qb-btn-teal':'qb-btn-paper'}">总榜</button>
+              <button onclick="rankPeriod='weekly';renderRankingPage()" class="qb-btn px-3 py-1.5 text-xs ${rankPeriod==='weekly'?'qb-btn-teal':'qb-btn-paper'}">周榜</button>
+            </div>
+          </div>
+          ${prev ? `<div class="qb-card-sm p-3 bg-[#FFF6DC] text-xs font-black">🚀 再答对约 ${gap} 题即可超过上一名朋友：${prev.nickname}！</div>` : ''}
+          <div class="qb-card divide-y-2 divide-[#F3EAD8]">
+            ${list.map((e, i) => `
+              <div class="p-3.5 flex items-center justify-between gap-2 ${e.me?'bg-[#E5F5F2]':''}">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-6 text-center font-black">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</span>
+                  <span class="w-9 h-9 rounded-full bg-white flex items-center justify-center text-lg shrink-0 ${e.frame||'frame-none'}">${e.avatar}</span>
+                  <div class="min-w-0">
+                    <div class="font-black text-sm truncate">${e.nickname}</div>
+                    <div class="text-[11px] font-bold text-[#5C6475]">Lv.${xpToStage(e.xp).stage} · 已通 ${e.units}/3 单元</div>
+                  </div>
+                </div>
+                <span class="font-black text-sm shrink-0" style="color:${m.color}">${rankPeriod==='weekly'?`${e.weekly} 题`:`${e.xp} XP`}</span>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    /*************************************************************************
+     * 十五、后台管理沙盒 #/admin（内部采用侧边栏子菜单）
+     *************************************************************************/
+    let adminTab = 'bank';
+    function renderAdminPage() {
+      document.getElementById('app-root').innerHTML = `
+        <div class="flex flex-col md:flex-row gap-4 items-start">
+          <aside class="w-full md:w-56 qb-card p-3 space-y-1.5 shrink-0">
+            <div class="px-2 py-1 text-xs font-black text-[#5C6475]">管理后台（本地沙盒）</div>
+            ${[['bank','📚 题库管理'],['import','📥 批量导入'],['players','👥 玩家管理'],['quality','📊 错题统计'],['logs','🧾 操作日志'],['firebase','🔥 Firebase 配置']].map(([id,lbl])=>`
+              <button onclick="adminTab='${id}';renderAdminPage()" class="qb-btn w-full justify-start px-3 py-2 text-xs ${adminTab===id?'qb-btn-gold':'qb-btn-paper'}">${lbl}</button>
+            `).join('')}
+          </aside>
+          <section id="admin-body" class="flex-1 w-full qb-card p-5"></section>
+        </div>`;
+      const b = document.getElementById('admin-body');
+      if (adminTab === 'bank') {
+        b.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="border-b-2 border-[#1E2433]"><th class="py-2">科目/单元</th><th>题干</th><th>状态</th></tr></thead><tbody class="divide-y divide-[#F3EAD8]">${state.questions.map(q=>`<tr><td class="py-2 pr-2 font-bold whitespace-nowrap">${q.subject}·${q.unit}</td><td class="py-2 pr-2">${q.question}</td><td><button onclick="toggleQ('${q.id}')" class="px-2 py-0.5 rounded-full border border-[#1E2433] font-bold ${q.isActive?'bg-[#E5F5F2] text-[#2A9D8F]':'bg-[#FDECEC] text-[#D64545]'}">${q.isActive?'上架':'下架'}</button></td></tr>`).join('')}</tbody></table></div>`;
+      } else if (adminTab === 'import') {
+        b.innerHTML = `<p class="text-xs font-bold mb-2">粘贴 JSON 数组批量导题（自动校验必填项与 0-3 答案索引）：</p><textarea id="imp-txt" rows="6" class="w-full border-2 border-[#1E2433] rounded-xl p-2 font-mono text-xs mb-2"></textarea><button onclick="doImport()" class="qb-btn qb-btn-teal px-4 py-2 text-xs">校验并导入</button>`;
+      } else if (adminTab === 'players') {
+        const accs = loadAccounts();
+        b.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold text-[#5C6475] mb-2">共 ${accs.length} 个独立注册账号（调币仅影响目标学生，自动写入操作日志）：</div>
+            ${accs.map(acc => {
+              const st = acc.uid === currentAccount.uid ? state : loadUserState(acc);
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#FAF6EE] border-2 border-[#1E2433]">
+                  <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">${st.user.avatar}</span>
+                    <div>
+                      <div class="text-sm font-black">${st.user.nickname} <span class="text-[10px] px-1.5 py-0.5 rounded-full border border-[#1E2433] bg-white">${acc.role==='admin'?'管理':'学生'}</span></div>
+                      <div class="text-[11px] font-bold text-[#5C6475]">${acc.email} · 金币 <b>${st.user.coins}</b> · 答题 <b>${st.user.totalAnswered}</b></div>
+                    </div>
+                  </div>
+                  <button onclick="adminAddCoins('${acc.uid}', 50)" class="qb-btn qb-btn-gold px-3 py-1.5 text-xs">+50 金币</button>
+                </div>`;
+            }).join('')}
+          </div>`;
+      } else if (adminTab === 'quality') {
+        const sorted = [...state.questions].sort((a,b)=>(b.wrongAttempts||0)-(a.wrongAttempts||0)).slice(0,6);
+        b.innerHTML = sorted.map(q=>`<div class="mb-2 text-xs font-bold">${q.subject}·${q.question} <span class="text-[#D64545]">错 ${q.wrongAttempts||0} / 总 ${q.totalAttempts||0}</span></div>`).join('');
+      } else if (adminTab === 'logs') {
+        b.innerHTML = state.adminLogs.map(l=>`<div class="p-2 border-b text-xs font-bold">${l.action} · ${l.target} · ${l.before} → ${l.after} (${l.at})</div>`).join('');
+      } else {
+        b.innerHTML = `<pre class="bg-[#1E2433] text-[#F4B942] p-3 rounded-xl text-[11px] overflow-x-auto">rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /questions/{id} { allow read: if request.auth != null; allow write: if false; }\n    match /users/{uid} { allow read, write: if request.auth.uid == uid; }\n  }\n}</pre>`;
+      }
+    }
+    function toggleQ(id) {
+      const q = state.questions.find(i=>i.id===id); if(!q) return;
+      q.isActive = !q.isActive; saveSharedQuestions(state.questions); renderAdminPage();
+    }
+    function adminAddCoins(uid, delta) {
+      const acc = loadAccounts().find(a => a.uid === uid); if (!acc) return;
+      const st = uid === currentAccount.uid ? state : loadUserState(acc);
+      const before = st.user.coins;
+      st.user.coins += delta;
+      if (uid === currentAccount.uid) saveState();
+      else { const c = { ...st }; delete c.questions; delete c.friends; delete c.adminLogs; localStorage.setItem(userStateKey(uid), JSON.stringify(c)); }
+      const logs = loadAdminLogs();
+      logs.unshift({ id: 'log_'+Date.now(), operator: currentAccount.nickname, action: 'update_coins', target: acc.nickname, before: `${before} 币`, after: `${st.user.coins} 币`, reason: '管理员调整', at: new Date().toLocaleString('zh-CN') });
+      saveAdminLogs(logs);
+      state.adminLogs = logs;
+      updateHeader(); renderAdminPage();
+      showToast(`已为「${acc.nickname}」调整 +${delta} 金币`, 'coin');
+    }
+    function doImport() {
+      try {
+        const arr = JSON.parse(document.getElementById('imp-txt').value);
+        arr.forEach(i => { if (i.subject && i.question && Array.isArray(i.options) && i.options.length===4) state.questions.unshift({ ...i, id: 'imp_'+Date.now()+Math.random(), isActive: true }); });
+        saveSharedQuestions(state.questions); showToast('导入成功！'); renderAdminPage();
+      } catch (e) { showToast('JSON 错误: ' + e.message, 'error'); }
+    }
+
+    /*************************************************************************
+     * 十六、手机端更多菜单
+     *************************************************************************/
+    function openProfileModal() { window.location.hash = '#/profile'; }
+
+    function openMobileMoreMenu() {
+      openDrawer(`<div class="space-y-2.5">
+        <div class="text-sm font-black mb-2">更多功能（${state.user.nickname}）</div>
+        <a href="#/queue" onclick="closeDrawer()" class="qb-btn qb-btn-paper w-full py-2.5 justify-start px-4 text-sm">📋 学习队列总览</a>
+        <a href="#/ranking" onclick="closeDrawer()" class="qb-btn qb-btn-paper w-full py-2.5 justify-start px-4 text-sm">🏆 好友与科目排行</a>
+        <a href="#/profile" onclick="closeDrawer()" class="qb-btn qb-btn-gold w-full py-2.5 justify-start px-4 text-sm">${state.user.avatar} 个人中心与小组</a>
+        ${currentAccount?.role === 'admin' ? `<a href="#/admin" onclick="closeDrawer()" class="qb-btn qb-btn-plum w-full py-2.5 justify-start px-4 text-sm">🛠️ 管理后台</a>` : ''}
+        <button onclick="toggleMute();closeDrawer()" class="qb-btn qb-btn-sand w-full py-2.5 justify-start px-4 text-sm">${state.muted?'🔇 开启音效':'🔊 关闭音效'}</button>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="closeDrawer();showAuthGate('login')" class="qb-btn qb-btn-paper py-2 text-xs">🔄 切换账号</button>
+          <button onclick="closeDrawer();logoutAccount()" class="qb-btn qb-btn-danger py-2 text-xs">🚪 退出登录</button>
+        </div>
+      </div>`);
+    }
+
+    // 启动：预置演示账号，并自动恢复已登录会话或弹出登录门户
+    window.addEventListener('DOMContentLoaded', async () => {
+      await ensureSeedAccounts();
+      const savedUid = localStorage.getItem(SESSION_KEY);
+      const acc = savedUid ? loadAccounts().find(a => a.uid === savedUid) : null;
+      if (acc) {
+        activateAccount(acc, !window.location.hash);
+      } else {
+        updateHeader();
+        showAuthGate('login');
+      }
+    });
+  </script>
+</body>
+</html>
