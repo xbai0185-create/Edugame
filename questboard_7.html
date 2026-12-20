@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>QuestBoard 智币棋盘 · 教育冒险游戏</title>
+  <!-- Google Fonts: Fredoka + Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 默认可见入口门户：即使脚本延迟也能立即展示提示，绝不白屏 -->
+  <div id="auth-gate" class="flex items-center justify-center p-[clamp(8px,1.6vh,20px)]">
+    <div class="qb-card p-6 text-center max-w-sm bg-[#FFF6DC]">
+      <div class="text-3xl mb-2">🎲</div>
+      <div class="text-lg font-black">正在启动 QuestBoard 智币棋盘…</div>
+      <div class="text-xs font-bold text-[#5C6475] mt-1">正在连接云端课程与登录入口</div>
+    </div>
+  </div>
+
+  <!-- 已登录应用外壳 -->
+  <div id="app-shell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#/learn" data-act="go" data-route="learn" class="flex items-center gap-2 font-black text-[17px] tracking-tight no-underline shrink-0">
+          <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="#F4B942" stroke="#1E2433" stroke-width="3" />
+            <circle cx="11" cy="11" r="3" fill="#1E2433" />
+            <circle cx="25" cy="11" r="3" fill="#1E2433" />
+            <circle cx="18" cy="18" r="3" fill="#E76F51" />
+            <circle cx="11" cy="25" r="3" fill="#1E2433" />
+            <circle cx="25" cy="25" r="3" fill="#1E2433" />
+          </svg>
+          <span>QUESTBOARD</span>
+          <span class="hide-sm text-xs font-bold text-[#5C6475]">智币棋盘</span>
+        </a>
+
+        <nav id="desktop-nav" class="hide-sm flex items-center gap-1 overflow-x-auto qb-scroll-x"></nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span id="mode-pill" class="hide-sm qb-pill text-[11px] px-2.5 py-1">☁️ 连接中</span>
+          <span id="coin-pill" class="qb-pill pill-gold" title="当前金币">🪙 <b id="coin-val">50</b></span>
+          <span id="streak-pill" class="qb-pill pill-terra" title="当前连对">🔥 <b id="streak-val">0</b></span>
+          <button id="sound-btn" data-act="toggle-sound" class="qb-btn qb-btn-sm hide-sm" title="音效开关">🔊</button>
+          <button id="top-avatar" data-act="go" data-route="profile" class="avatar-chip hide-sm" title="个人中心">🦊</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Firebase 规则或异常提示横幅 -->
+    <div id="fb-alert-banner" class="hidden w-full shrink-0 max-w-[1360px] mx-auto px-3 sm:px-5 pt-2">
+      <div class="qb-card bg-[#FDECE7] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <span id="fb-alert-text" class="text-[#7F1D1D]"></span>
+        <button data-act="close-fb-banner" class="qb-btn qb-btn-xs">关闭</button>
+      </div>
+    </div>
+
+    <main id="view-root" class="main-content max-w-[1360px] mx-auto"></main>
+    <nav id="mobile-dock" class="mobile-dock"></nav>
+  </div>
+
+  <!-- 全局轻提示与弹窗容器 -->
+  <div id="toast-root" class="fixed top-20 right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+  <div id="modal-root"></div>
+
+  <!-- 唯一模块化脚本：动态非阻塞加载 Firebase v13.5.1 + 全量云端业务 -->
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
