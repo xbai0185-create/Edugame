@@ -82,7 +82,10 @@ html, body {
 .view-head {
   flex-shrink: 0;
   margin-bottom: clamp(6px, 1.15vh, 13px);
+  padding-right: 4px; /* 为最右按钮/胶囊预留阴影空间 */
 }
+
+
 
 /* 柔和手账风局部滚动条（透明轨道、悬浮细条、避开卡片圆角） */
 .qb-scroll {
@@ -601,6 +604,7 @@ canvas.game-cv {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  padding: 0 5px 5px 0;
 }
 .admin-nav-btn {
   display: flex;
