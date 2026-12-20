@@ -24,6 +24,8 @@
   --font-main: "Fredoka", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   --accent: #2A9D8F;
   --accent-soft: #E5F5F2;
+  /* 苹果风可拖动导航胶囊：左右边缘最大超出限制 */
+  --nav-overshoot: 15px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -273,8 +275,55 @@ button { cursor: pointer; }
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-card);
 }
+
+/* 苹果风可拖动果冻胶囊导航（--nav-overshoot: 15px） */
+.nav-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(243, 234, 216, 0.72);
+  border: 2px solid rgba(30, 36, 51, 0.12);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overflow: visible;
+}
+.nav-track.dragging {
+  cursor: grabbing;
+}
+.nav-thumb {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, width;
+}
+/* 果冻液态微光高光层 */
+.nav-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 38%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.nav-track.dragging .nav-thumb {
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
 .nav-btn {
   position: relative;
+  z-index: 2;
   flex-shrink: 0;
   padding: clamp(5px, 0.85vh, 7px) clamp(9px, 1vw, 12px);
   border: 2px solid transparent;
@@ -283,26 +332,17 @@ button { cursor: pointer; }
   font-weight: 700;
   font-size: clamp(12.5px, 1.4vw, 13.5px);
   white-space: nowrap;
-  color: var(--ink);
-  transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    box-shadow 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: var(--muted);
+  transition: color 0.14s ease, background-color 0.14s ease;
 }
-.nav-btn:hover:not(.active) {
-  background: var(--sand);
-  transform: translateY(-1.5px);
-}
-.nav-btn:active {
-  transform: scale(0.94) translateY(1px);
-  transition-duration: 0.08s;
-}
-.nav-btn.active {
+.nav-btn:hover:not(.active) { background: rgba(243, 234, 216, 0.65); color: var(--ink); }
+.nav-btn.hovered,
+.nav-btn.active { color: var(--ink); }
+/* 仅在未挂载滑动胶囊 (.nav-thumb) 时启用静态激活底色作为降级 */
+.nav-btn.active:not(.in-drag-track) {
   background: var(--gold);
   border-color: var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
-  animation: navBounce 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* 学习页两栏自适应布局（桌面端左栏 260px～300px） */
@@ -633,26 +673,10 @@ canvas.game-cv {
   font-weight: 700;
   font-size: 13.5px;
   white-space: nowrap;
-  transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    box-shadow 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.admin-nav-btn:hover:not(.active) {
-  background: var(--sand);
-  transform: translateY(-1.5px);
-}
-.admin-nav-btn:active {
-  transform: scale(0.94) translateY(1px);
-  transition-duration: 0.08s;
-}
-.admin-nav-btn.active {
-  background: var(--gold);
-  border-color: var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-  animation: navBounce 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
+.admin-nav-btn:hover:not(.active) { background: var(--sand); }
+.admin-nav-btn.active { background: var(--gold); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
 
 /* 颜色预设圆点 */
 .color-dot {
@@ -665,8 +689,9 @@ canvas.game-cv {
 }
 .color-dot.active { outline: 3px solid var(--gold); outline-offset: 1px; transform: scale(1.08); }
 
-/* 手机端底部 Dock */
+/* 手机端底部 Dock（同样支持可拖动果冻胶囊） */
 .mobile-dock {
+  position: relative;
   display: none;
   flex-shrink: 0;
   z-index: 50;
@@ -675,9 +700,35 @@ canvas.game-cv {
   padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
   grid-template-columns: repeat(5, 1fr);
   gap: 4px;
+  touch-action: none;
+  user-select: none;
+}
+.dock-thumb {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  bottom: calc(5px + env(safe-area-inset-bottom));
+  left: 0;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--gold);
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, width;
+}
+.dock-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 36%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0));
+  pointer-events: none;
 }
 .dock-btn {
   position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -688,27 +739,17 @@ canvas.game-cv {
   background: transparent;
   font-size: 11px;
   font-weight: 800;
-  transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 0.16s ease,
-    border-color 0.16s ease;
+  color: var(--muted);
+  transition: color 0.14s ease;
 }
-.dock-btn:active {
-  transform: scale(0.94) translateY(1px);
-  transition-duration: 0.08s;
-}
-.dock-btn.active {
+.dock-btn.hovered,
+.dock-btn.active { color: var(--ink); }
+.dock-btn.active:not(.in-drag-track) {
   background: var(--gold);
   border-color: var(--ink);
-  animation: navBounce 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* 动效与提示 */
-@keyframes navBounce {
-  0% { transform: scale(0.92); }
-  55% { transform: scale(1.04) translateY(-1px); }
-  100% { transform: scale(1) translateY(0); }
-}
 @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.24); } 100% { transform: scale(1); } }
 .pop { animation: pop 0.34s ease; }
@@ -755,16 +796,12 @@ canvas.game-cv {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .nav-thumb,
+  .dock-thumb,
   .nav-btn,
   .admin-nav-btn,
   .dock-btn {
     transition: none;
-    animation: none;
-  }
-  .nav-btn.active,
-  .admin-nav-btn.active,
-  .dock-btn.active {
-    animation: none;
   }
 }
 
