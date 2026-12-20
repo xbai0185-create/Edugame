@@ -585,9 +585,13 @@ canvas.game-cv {
   overflow: hidden;
   padding: 0 5px 5px 0;
 }
-.admin-side {
+.admin-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   max-height: 100%;
   padding: 10px;
+  overflow-y: auto;
 }
 .admin-panel {
   height: 100%;
@@ -596,7 +600,7 @@ canvas.game-cv {
   flex-direction: column;
   overflow: hidden;
 }
-.admin-tab {
+.admin-nav-btn {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -609,8 +613,8 @@ canvas.game-cv {
   font-size: 13.5px;
   white-space: nowrap;
 }
-.admin-tab:hover { background: var(--sand); }
-.admin-tab.active { background: var(--gold); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.admin-nav-btn:hover { background: var(--sand); }
+.admin-nav-btn.active { background: var(--gold); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
 
 /* 颜色预设圆点 */
 .color-dot {
@@ -658,8 +662,11 @@ canvas.game-cv {
 
 @media (max-width: 960px) {
   .admin-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .admin-side { padding: 6px 8px; }
-  .admin-side-inner { flex-direction: row !important; overflow-x: auto; }
+  .admin-sidebar {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px 8px;
+  }
 }
 
 @media (max-width: 768px) {
