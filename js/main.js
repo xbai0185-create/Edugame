@@ -18,7 +18,7 @@ import {
   FIRESTORE_RULES_TEMPLATE,
   DEFAULT_QUESTIONS
 } from "./data.js";
-import { PLAYTIME_PACKS } from "../game/game_data.js";
+import { PLAYTIME_PACKS } from "../game/G-js/game_data.js";
 
 import {
   fb,
