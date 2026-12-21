@@ -11,7 +11,7 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 手账棋盘定制样式（携带版本号防止浏览器读取旧缓存） -->
-  <link rel="stylesheet" href="./styles2.css" />
+  <link rel="stylesheet" href="./styles2.css?v=1" />
 </head>
 <body>
   <!-- 默认可见入口门户：即使脚本延迟也能立即展示加载提示，避免白屏 -->
@@ -76,6 +76,6 @@
   <div id="modal-root"></div>
 
   <!-- 模块化主入口脚本：对接拆分后的 js/ 下 6 个模块，携带版本号防缓存 -->
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=1"></script>
 </body>
 </html>
