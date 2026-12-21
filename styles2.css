@@ -634,7 +634,7 @@ canvas.game-cv {
   background: #ECE4D6;
 }
 
-/* 后台管理自适应布局 */
+/* 后台管理自适应布局（预留上下 padding 避免 15px 竖直果冻回弹被裁切） */
 .admin-layout {
   flex: 1 1 0;
   min-height: 0;
@@ -643,16 +643,62 @@ canvas.game-cv {
   gap: clamp(10px, 1.3vw, 16px);
   align-items: stretch;
   overflow: hidden;
-  padding: 0 5px 5px 0;
+  padding: 8px 5px 12px 2px;
 }
+
 .admin-sidebar {
+  position: relative;
+  z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 4px;
   max-height: 100%;
   padding: 10px;
-  overflow-y: auto;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
 }
+.admin-sidebar.dragging {
+  cursor: grabbing;
+}
+/* 仅在内容超出侧栏高度时由 JS 开启滚动，避免平时裁剪顶部/底部回弹 */
+.admin-sidebar.needs-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.admin-sidebar.needs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 后台苹果风可拖动果冻胶囊滑块（圆角与 .admin-nav-btn 对齐） */
+.admin-thumb {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--gold);
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, width, height;
+}
+.admin-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 38%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.admin-sidebar.dragging .admin-thumb {
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
 .admin-panel {
   height: 100%;
   min-height: 0;
@@ -661,7 +707,11 @@ canvas.game-cv {
   overflow: hidden;
   padding: 0 5px 5px 0;
 }
+
 .admin-nav-btn {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -670,13 +720,29 @@ canvas.game-cv {
   border: 2px solid transparent;
   border-radius: 11px;
   background: transparent;
+  color: var(--muted);
   font-weight: 700;
   font-size: 13.5px;
   white-space: nowrap;
-  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
-.admin-nav-btn:hover:not(.active) { background: var(--sand); }
-.admin-nav-btn.active { background: var(--gold); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.admin-nav-btn:hover:not(.active) {
+  background: rgba(243, 234, 216, 0.65);
+  color: var(--ink);
+}
+.admin-sidebar.dragging .admin-nav-btn:hover:not(.active) {
+  background: transparent;
+}
+.admin-nav-btn.hovered,
+.admin-nav-btn.active {
+  color: var(--ink);
+}
+/* 未挂载滑动胶囊 (.admin-thumb) 时保留静态激活样式作降级 */
+.admin-nav-btn.active:not(.in-drag-track) {
+  background: var(--gold);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
 
 /* 颜色预设圆点 */
 .color-dot {
@@ -788,11 +854,24 @@ canvas.game-cv {
 }
 
 @media (max-width: 960px) {
-  .admin-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .admin-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 0 5px 5px 0;
+  }
   .admin-sidebar {
     flex-direction: row;
     overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
     padding: 8px 10px 10px 8px;
+  }
+  .admin-sidebar.needs-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .admin-sidebar::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -829,6 +908,7 @@ canvas.game-cv {
 @media (prefers-reduced-motion: reduce) {
   .nav-thumb,
   .dock-thumb,
+  .admin-thumb,
   .nav-btn,
   .admin-nav-btn,
   .dock-btn {
