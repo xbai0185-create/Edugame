@@ -15,23 +15,45 @@
   <link rel="stylesheet" href="../styles.css" />
   <style>
     html, body {
+      height: auto !important;
       min-height: 100dvh;
-      overflow-x: hidden;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
       background: var(--paper, #FAF6EE);
     }
     .hub-shell {
       min-height: 100dvh;
+      height: auto;
       display: flex;
       flex-direction: column;
+    }
+    .hub-shell .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .hub-shell .topbar-inner {
+      gap: 6px;
+      padding-left: max(10px, env(safe-area-inset-left, 0px));
+      padding-right: max(10px, env(safe-area-inset-right, 0px));
     }
     .hub-main {
       width: 100%;
       max-width: 960px;
       margin: 0 auto;
-      padding: 16px 14px calc(28px + env(safe-area-inset-bottom, 0px));
+      padding: 14px max(12px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
+    }
+    .hub-pack-btn {
+      min-height: 60px;
+      width: 100%;
+    }
+    .hub-start-btn {
+      min-height: 44px;
     }
     .toast-msg {
       border: 2px solid #1E2433;
@@ -41,6 +63,15 @@
       font-size: 13px;
       font-weight: 800;
       box-shadow: 3px 3px 0 #1E2433;
+      max-width: 92vw;
+    }
+    @media (max-width: 480px) {
+      .hub-title-prefix { display: none; }
+      .hub-back-long { display: none; }
+      .hub-back-short { display: inline; }
+    }
+    @media (min-width: 481px) {
+      .hub-back-short { display: none; }
     }
   </style>
 </head>
@@ -58,9 +89,12 @@
   <div id="hub-shell" class="hub-shell hidden">
     <header class="topbar">
       <div class="topbar-inner">
-        <a href="../index.html#/arcade" class="qb-btn qb-btn-xs qb-btn-sand no-underline shrink-0">← 返回刷题</a>
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="font-black text-sm sm:text-base truncate">🎮 QuestBoard 游戏大厅</span>
+        <a href="../index.html#/arcade" class="qb-btn qb-btn-xs qb-btn-sand no-underline shrink-0">
+          <span class="hub-back-long">← 返回刷题</span>
+          <span class="hub-back-short">← 返回</span>
+        </a>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-black text-sm sm:text-base truncate">🎮 <span class="hub-title-prefix">QuestBoard </span>游戏大厅</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <span class="qb-pill pill-gold text-xs sm:text-sm" title="当前金币">🪙 <b id="hub-coin-val">0</b></span>
@@ -71,15 +105,15 @@
 
     <main class="hub-main">
       <!-- 玩家信息横幅 -->
-      <section class="qb-card p-4 sm:p-5 bg-[#FFFDF9] flex flex-wrap items-center justify-between gap-3">
+      <section class="qb-card p-4 sm:p-5 bg-[#FFFDF9] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
           <div id="hub-avatar" class="avatar-chip text-2xl shrink-0">🦊</div>
           <div class="min-w-0">
             <div class="font-black text-base sm:text-lg truncate">你好，<span id="hub-nickname">探险家</span></div>
-            <div class="text-xs font-bold text-[#5C6475]">已自动同步你的主站账号 · 在这里买好时间，<strong>点击「开始游戏」才开始计时</strong></div>
+            <div class="text-xs font-bold text-[#5C6475] leading-snug">已自动同步主站账号 · 在这里买好时间，<strong>点击「开始游戏」才开始计时</strong></div>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="qb-tag bg-[#ECF7F2]">⏸️ 大厅不计时</span>
           <a href="../index.html#/learn" class="qb-btn qb-btn-xs qb-btn-sand no-underline">去赚更多金币</a>
         </div>
@@ -88,11 +122,11 @@
       <!-- 第一步：用金币买游玩时间 -->
       <section class="qb-card p-4 sm:p-5 bg-[#FFF6DC] flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <h2 class="text-base sm:text-lg font-black m-0">1. 先用金币兑换游玩时间</h2>
             <div class="text-xs font-bold text-[#5C6475] mt-0.5">买完时间会存在你的账号里，不会马上扣除，随时开始才扣时间。</div>
           </div>
-          <span class="qb-pill bg-white text-xs">当前可用：<b id="hub-time-badge">00:00</b></span>
+          <span class="qb-pill bg-white text-xs shrink-0">当前可用：<b id="hub-time-badge">00:00</b></span>
         </div>
         <div id="hub-packs" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
       </section>
@@ -101,7 +135,7 @@
       <section class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
           <h2 class="text-base sm:text-lg font-black m-0">2. 选择游戏并开始（开始才计时）</h2>
-          <span class="text-xs font-bold text-[#5C6475]">游戏列表可在 <code>js/game_data.js</code> 随时增减</span>
+          <span class="text-xs font-bold text-[#5C6475]">游戏列表可在 <code>G-js/game_data.js</code> 随时增减</span>
         </div>
         <div id="hub-games" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
       </section>

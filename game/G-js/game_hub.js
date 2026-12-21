@@ -84,10 +84,10 @@ function renderHub() {
   if (packsEl) {
     packsEl.innerHTML = PLAYTIME_PACKS.map(pack => {
       const canBuy = coins >= pack.coins && !hubState.busy;
-      return `<button type="button" class="qb-btn flex-col items-stretch p-3 text-left ${canBuy ? "qb-btn-gold" : "qb-btn-sand"}" data-hub-act="buy-pack" data-pid="${esc(pack.id)}" ${!canBuy ? "disabled" : ""}>
-        <div class="flex items-center justify-between w-full">
+      return `<button type="button" class="qb-btn hub-pack-btn flex-col items-stretch p-3 text-left ${canBuy ? "qb-btn-gold" : "qb-btn-sand"}" data-hub-act="buy-pack" data-pid="${esc(pack.id)}" ${!canBuy ? "disabled" : ""}>
+        <div class="flex items-center justify-between w-full gap-2">
           <span class="font-black text-sm">${esc(pack.label)}</span>
-          <span class="qb-tag bg-white/80 text-[10px]">${esc(pack.badge)}</span>
+          <span class="qb-tag bg-white/80 text-[10px] shrink-0">${esc(pack.badge)}</span>
         </div>
         <div class="flex items-center justify-between w-full mt-2">
           <span class="font-black text-base">+${pack.minutes} 分钟</span>
@@ -112,14 +112,14 @@ function renderHub() {
             <div class="text-xs font-bold text-[#5C6475] mt-1 leading-relaxed">${esc(g.desc)}</div>
           </div>
         </div>
-        <div class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
           ${g.available
             ? `<span class="text-xs font-bold text-[#5C6475]">${hasTime ? `可用 ${timeText}` : "需先兑换时间"}</span>
-               <button type="button" class="qb-btn qb-btn-sm ${hasTime ? "qb-btn-teal" : "qb-btn-sand"}" data-hub-act="start-game" data-url="${esc(g.url)}">
+               <button type="button" class="qb-btn qb-btn-sm hub-start-btn w-full sm:w-auto ${hasTime ? "qb-btn-teal" : "qb-btn-sand"}" data-hub-act="start-game" data-url="${esc(g.url)}">
                  ${hasTime ? "▶ 开始游戏（开始计时）" : "请先在上方买时间"}
                </button>`
             : `<span class="text-xs font-bold text-[#5C6475]">敬请期待</span>
-               <button type="button" class="qb-btn qb-btn-sm qb-btn-sand" disabled>暂未开放</button>`}
+               <button type="button" class="qb-btn qb-btn-sm hub-start-btn w-full sm:w-auto qb-btn-sand" disabled>暂未开放</button>`}
         </div>
       </div>`;
     }).join("");
