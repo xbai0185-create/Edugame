@@ -5,7 +5,7 @@
  * 提示：以后想改学生端文案、排版或按钮样式，只需打开本文件。
  * ===================================================================== */
 
-import { AVATARS, FRAMES, DIFF_REWARD, QUEST_CYCLE_HOURS } from "./data.js";
+import { AVATARS, FRAMES, DIFF_REWARD, QUEST_CYCLE_HOURS, PLAYTIME_PACKS } from "./data.js";
 import { fbStatus } from "./firebase.js";
 import { mountCoinGame, mountBrickGame } from "./games.js";
 import { renderAdmin } from "./admin.js";
@@ -28,6 +28,7 @@ import {
   activeQuestsForBoard,
   questCycleResetAt,
   formatQuestCountdown,
+  formatPlayTime,
   isQuestMetricSubjDisabled,
   examPendingIndices,
   syncQuestCountdownTimer,
@@ -517,6 +518,7 @@ export function renderQueue() {
             <div class="text-xs font-bold text-[#5C6475]">当前钱包 ${state.profile.coins} 金币，每局小游戏仅需 10 金币。</div>
           </div>
           <div class="flex flex-wrap gap-2">
+            <button class="qb-btn qb-btn-sm qb-btn-teal" data-act="enter-town">🏡 智币小屋</button>
             <button class="qb-btn qb-btn-sm qb-btn-gold" data-act="play-shortcut" data-game="coin">🪙 金币雨</button>
             <button class="qb-btn qb-btn-sm qb-btn-gold" data-act="play-shortcut" data-game="g2048">🍬 2048</button>
             <button class="qb-btn qb-btn-sm qb-btn-gold" data-act="play-shortcut" data-game="brick">🧱 打砖块</button>
@@ -863,6 +865,31 @@ export function renderArcade() {
       <span class="qb-pill pill-gold">钱包：${coins} 金币</span>
     </div>
     <div class="flex-1 min-h-0 flex flex-col gap-[clamp(10px,1.5vh,16px)] overflow-y-auto md:overflow-hidden qb-scroll pr-1.5 pb-1.5">
+      <section class="qb-card shrink-0 p-[clamp(12px,1.8vh,18px)] bg-[#ECF7F2] flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-start gap-2.5">
+            <div class="p-2 rounded-2xl border-2 border-[#1E2433] bg-[#FFF6DC] text-2xl shrink-0" style="box-shadow:3px 3px 0 #1E2433">🏡</div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-black text-base sm:text-lg">智币小屋 · 萌宠养成</span>
+                <span class="qb-tag bg-[#FFF6DC]">${Number(state.profile.playTimeSec) > 0 ? "可进入游玩" : "需先兑换时间"}</span>
+              </div>
+              <div class="text-xs font-bold text-[#5C6475] mt-0.5">独立养成网页，自动延续当前账号存档。种花收露水、喂宠装修小屋，按实际游玩时间计时扣减。</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="qb-pill text-xs bg-white">⏱️ 剩余 <b>${formatPlayTime(state.profile.playTimeSec || 0)}</b></span>
+            <button class="qb-btn qb-btn-sm qb-btn-teal" data-act="enter-town">${Number(state.profile.playTimeSec) > 0 ? "进入智币小屋 →" : "前往小屋兑换 →"}</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          ${PLAYTIME_PACKS.map(p => `<button class="qb-btn qb-btn-sm ${coins >= p.coins ? "qb-btn-gold" : "qb-btn-sand"} justify-between w-full" data-act="buy-playtime" data-pack="${esc(p.id)}" ${coins < p.coins ? "disabled" : ""}>
+            <span>${esc(p.label)} +${p.minutes} 分钟</span>
+            <span class="font-black">🪙 ${p.coins}</span>
+          </button>`).join("")}
+        </div>
+      </section>
+
       <div class="shrink-0 w-full min-w-0 flex flex-nowrap overflow-x-auto qb-scroll-x snap-x snap-mandatory gap-2.5 pb-2 pr-1.5 md:grid md:grid-cols-3 md:gap-[clamp(8px,1.4vh,14px)] md:overflow-visible md:pb-0 md:pr-0">
         ${games.map(g => `<div class="qb-card min-w-[260px] shrink-0 snap-start md:min-w-0 p-[clamp(12px,1.8vh,18px)] flex flex-col justify-between gap-2.5">
           <div class="flex items-start gap-2.5">

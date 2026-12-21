@@ -16,7 +16,8 @@ import {
   QUEST_METRICS,
   DEFAULT_QUEST_TEMPLATES,
   FIRESTORE_RULES_TEMPLATE,
-  DEFAULT_QUESTIONS
+  DEFAULT_QUESTIONS,
+  PLAYTIME_PACKS
 } from "./data.js";
 
 import {
@@ -537,6 +538,13 @@ export function freshDailyQuests() {
   };
 }
 
+export function formatPlayTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+}
+
 export function makeNewProfile(nickname, role, avatar, email) {
   return {
     nickname: nickname || "新探险家",
@@ -545,6 +553,7 @@ export function makeNewProfile(nickname, role, avatar, email) {
     avatarFrame: "none",
     role: role || "player",
     coins: 50,
+    playTimeSec: 0,
     streak: 0,
     wrongStreak: 0,
     totalAnswered: 0,
@@ -1450,6 +1459,28 @@ document.addEventListener("click", async e => {
 
   // 街机与盲盒图鉴
   if (act === "play-shortcut") { goRoute("arcade"); return; }
+  if (act === "buy-playtime") {
+    const packId = el.dataset.pack;
+    const pack = PLAYTIME_PACKS.find(p => p.id === packId);
+    if (!pack || !state.profile) return;
+    if ((state.profile.coins || 0) < pack.coins) {
+      toast(`金币不足！兑换「${pack.label}」需要 ${pack.coins} 金币，先去刷题赚币吧。`, "bad");
+      return;
+    }
+    state.profile.coins -= pack.coins;
+    state.profile.playTimeSec = Math.max(0, Number(state.profile.playTimeSec) || 0) + pack.seconds;
+    scheduleSave(true);
+    updateTopCounters();
+    sfx("ok");
+    toast(`已兑换 ${pack.label}（+${pack.minutes} 分钟），剩余游玩时长 ${formatPlayTime(state.profile.playTimeSec)}！`, "gold");
+    renderView();
+    return;
+  }
+  if (act === "enter-town") {
+    scheduleSave(true);
+    window.location.href = "./town.html";
+    return;
+  }
   if (act === "start-game") {
     const game = el.dataset.game;
     if ((state.profile.coins || 0) < 10) { toast("金币不足！每局需 10 金币，先刷几题赚币吧。", "bad"); return; }
