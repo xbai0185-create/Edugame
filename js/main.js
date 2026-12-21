@@ -1016,7 +1016,18 @@ export function stopAllGames() {
   state.activeGame = null;
 }
 
+const ROUTE_ORDER = ["queue", "learn", "quests", "exam", "arcade", "ranking", "admin"];
+let routeRenderRaf = null;
+
+function cancelPendingRouteRender() {
+  if (routeRenderRaf !== null) {
+    cancelAnimationFrame(routeRenderRaf);
+    routeRenderRaf = null;
+  }
+}
+
 export function cleanupSession() {
+  cancelPendingRouteRender();
   stopAllGames();
   clearCooldown();
   clearQuestTimer();
@@ -1045,6 +1056,15 @@ export function goRoute(route) {
     toast("仅管理员账号可进入后台", "bad");
     return;
   }
+  if (route === state.route) return;
+
+  const prevIdx = ROUTE_ORDER.indexOf(state.route);
+  const nextIdx = ROUTE_ORDER.indexOf(route);
+  const animClass =
+    prevIdx !== -1 && nextIdx !== -1
+      ? (nextIdx > prevIdx ? "view-enter-right" : "view-enter-left")
+      : "view-enter";
+
   stopAllGames();
   clearCooldown();
   clearQuestTimer();
@@ -1054,10 +1074,23 @@ export function goRoute(route) {
   if (route === "learn" && (!state.curQ || !getSubjByQuestion(state.curQ))) pickNextQuestion();
   if (route === "ranking") subscribeLeaderboard(state.lbSubject);
   if (route === "admin") loadAdminData();
+
   renderNav();
-  renderView();
-  const vr = document.getElementById("view-root");
-  if (vr) vr.scrollTop = 0;
+
+  // 让滑块先启动一帧动画，再挂载新视图并播放入场动效
+  cancelPendingRouteRender();
+  routeRenderRaf = requestAnimationFrame(() => {
+    routeRenderRaf = null;
+    if (!state.profile || state.route !== route) return;
+    renderView();
+    const vr = document.getElementById("view-root");
+    if (vr) {
+      vr.scrollTop = 0;
+      vr.classList.remove("view-enter", "view-enter-left", "view-enter-right");
+      void vr.offsetWidth; // 强制重排以重新触发 CSS 动画
+      vr.classList.add(animClass);
+    }
+  });
 }
 
 /** 处理登录、注册与重置密码表单提交 */

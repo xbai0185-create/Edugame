@@ -144,6 +144,15 @@
       const metrics = measure();
       const m = metrics[idx];
       if (!m) return;
+      if (
+        animate &&
+        Math.abs(m.left - tgtLeft) < 0.5 &&
+        Math.abs(m.width - tgtWidth) < 0.5 &&
+        Math.abs(tgtSx - 1) < 0.01 &&
+        Math.abs(tgtSy - 1) < 0.01
+      ) {
+        return;
+      }
       applyThumb(m.left, m.width, 1, 1, animate);
     }
 

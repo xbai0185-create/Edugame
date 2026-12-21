@@ -756,6 +756,37 @@ canvas.game-cv {
 .fly-coin { position: fixed; z-index: 130; font-size: 20px; font-weight: 900; pointer-events: none; transition: transform 0.65s cubic-bezier(.2,.8,.2,1), opacity 0.65s; }
 .toast-msg { padding: 10px 15px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); font-weight: 700; font-size: 13.5px; max-width: 340px; }
 
+/* 页面切换入场动画（克制手账风：轻微位移 + 淡入） */
+@keyframes viewFadeUp {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes viewSlideFromRight {
+  from { opacity: 0; transform: translate3d(18px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes viewSlideFromLeft {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.view-enter {
+  animation: viewFadeUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.view-enter-right {
+  animation: viewSlideFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.view-enter-left {
+  animation: viewSlideFromLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 可选：配合 document.startViewTransition 的柔和交叉淡化 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (max-width: 960px) {
   .admin-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .admin-sidebar {
@@ -802,6 +833,11 @@ canvas.game-cv {
   .admin-nav-btn,
   .dock-btn {
     transition: none;
+  }
+  .view-enter,
+  .view-enter-left,
+  .view-enter-right {
+    animation: none;
   }
 }
 

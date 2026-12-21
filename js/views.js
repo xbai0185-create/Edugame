@@ -130,6 +130,39 @@ export function renderAuthGate() {
   if (form) form.addEventListener("submit", handleAuthSubmit);
 }
 
+/** 同步单个导航容器内的按钮与角标，避免销毁 nav-thumb / dock-thumb */
+function syncNavContainer(container, items, selector, buildHtml) {
+  if (!container) return;
+  const sig = items.map(it => it.id).join("|");
+  const buttons = container.querySelectorAll(selector);
+
+  if (container.dataset.navSig !== sig || buttons.length !== items.length) {
+    // 保留已有滑块节点，避免重建导致位置跳变
+    const thumb = container.querySelector(".nav-thumb, .dock-thumb");
+    container.innerHTML = items.map(buildHtml).join("");
+    if (thumb) container.prepend(thumb);
+    container.dataset.navSig = sig;
+    return;
+  }
+
+  items.forEach((it, idx) => {
+    const btn = buttons[idx];
+    btn.classList.toggle("active", state.route === it.id);
+    let badge = btn.querySelector(".dot-badge");
+    if (it.badge) {
+      const badgeText = String(it.badge);
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "dot-badge";
+        btn.appendChild(badge);
+      }
+      if (badge.textContent !== badgeText) badge.textContent = badgeText;
+    } else if (badge) {
+      badge.remove();
+    }
+  });
+}
+
 /** 渲染桌面顶栏导航与移动端底部 Dock */
 export function renderNav() {
   const qCnt = claimableQuestCount();
@@ -144,9 +177,12 @@ export function renderNav() {
   ];
   if (isAdmin) items.push({ id: "admin", label: "后台" });
 
-  document.getElementById("desktop-nav").innerHTML = items.map(it =>
-    `<button class="nav-btn ${state.route === it.id ? "active" : ""}" data-act="go" data-route="${it.id}">${it.label}${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}</button>`
-  ).join("");
+  syncNavContainer(
+    document.getElementById("desktop-nav"),
+    items,
+    ".nav-btn",
+    it => `<button class="nav-btn ${state.route === it.id ? "active" : ""}" data-act="go" data-route="${it.id}">${it.label}${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}</button>`
+  );
 
   const dockItems = [
     { id: "learn", ic: "📚", label: "学习" },
@@ -155,12 +191,16 @@ export function renderNav() {
     { id: "arcade", ic: "🕹️", label: "游乐厅" },
     { id: "more", ic: "⋯", label: "更多" }
   ];
-  document.getElementById("mobile-dock").innerHTML = dockItems.map(it =>
-    `<button class="dock-btn ${state.route === it.id ? "active" : ""}" data-act="${it.id === "more" ? "open-more" : "go"}" data-route="${it.id}">
+
+  syncNavContainer(
+    document.getElementById("mobile-dock"),
+    dockItems,
+    ".dock-btn",
+    it => `<button class="dock-btn ${state.route === it.id ? "active" : ""}" data-act="${it.id === "more" ? "open-more" : "go"}" data-route="${it.id}">
       <span class="text-lg leading-none">${it.ic}</span><span>${it.label}</span>
       ${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}
     </button>`
-  ).join("");
+  );
 }
 
 /** 根据当前路由分发渲染对应主视图，并按需启停计时器与游戏画布 */
