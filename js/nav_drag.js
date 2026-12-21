@@ -9,8 +9,8 @@
 (() => {
   const navMemory = new Map();
 
-  function getOvershootLimit() {
-    const raw = getComputedStyle(document.documentElement)
+  function getOvershootLimit(el) {
+    const raw = getComputedStyle(el || document.documentElement)
       .getPropertyValue('--nav-overshoot')
       .trim();
     const parsed = parseFloat(raw);
@@ -237,7 +237,7 @@
       const clampedMax = lastM.pos + lastM.size - hoverM.size;
       const outOfBounds = rawPos < minPos || rawPos > clampedMax;
 
-      const baseLimit = getOvershootLimit();
+      const baseLimit = getOvershootLimit(trackEl);
       const limit = needsScroll ? Math.min(8, baseLimit) : baseLimit;
       const dampedPos = rubberBand(rawPos, minPos, clampedMax, limit);
 
@@ -349,9 +349,12 @@
       const metrics = measure(axis);
       updateOverflowState(axis, metrics);
 
+      const idx = buttons.findIndex((b) => b.classList.contains('active'));
+      if (idx === -1) {
+        thumbEl.style.opacity = '0';
+        return;
+      }
       thumbEl.style.opacity = '1';
-      let idx = buttons.findIndex((b) => b.classList.contains('active'));
-      if (idx === -1) idx = 0;
       activeIndex = idx;
 
       const m = metrics[idx];
@@ -515,6 +518,17 @@
 
       if (memoryKey) {
         saveMemory(axis, curX, curY, curW, curH, curSx, curSy, prevKey, false);
+      }
+
+      const isMoreTrigger = targetBtn.dataset.act === 'open-more';
+      if (isMoreTrigger) {
+        triggerClick(targetBtn);
+        // “更多”仅弹出抽屉、不切换路由，松手后滑块弹回当前真实激活项
+        const backM = metrics[activeIndex];
+        if (trackEl.isConnected && backM) {
+          applyThumb(backM.x, backM.y, backM.w, backM.h, 1, 1, true, prevKey);
+        }
+        return;
       }
 
       if (!targetBtn.classList.contains('active')) {

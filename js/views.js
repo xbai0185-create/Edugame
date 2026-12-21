@@ -149,7 +149,8 @@ function syncNavContainer(container, items, selector, buildHtml) {
 
   items.forEach((it, idx) => {
     const btn = buttons[idx];
-    btn.classList.toggle("active", state.route === it.id);
+    const isAct = typeof it.active === "boolean" ? it.active : state.route === it.id;
+    btn.classList.toggle("active", isAct);
     let badge = btn.querySelector(".dot-badge");
     if (it.badge) {
       const badgeText = String(it.badge);
@@ -186,20 +187,22 @@ export function renderNav() {
     it => `<button class="nav-btn ${state.route === it.id ? "active" : ""}" data-act="go" data-route="${it.id}">${it.label}${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}</button>`
   );
 
+  // 通过“更多”进入的子页面需要让底部 Dock 的“更多”项保持高亮，避免滑块跳回“学习”
+  const moreRoutes = new Set(["queue", "ranking", "profile", "admin"]);
   const dockItems = [
-    { id: "learn", ic: "📚", label: "学习" },
-    { id: "quests", ic: "📌", label: "委托板", badge: qCnt },
-    { id: "exam", ic: "📝", label: "组卷" },
-    { id: "arcade", ic: "🕹️", label: "游乐厅" },
-    { id: "more", ic: "⋯", label: "更多" }
+    { id: "learn", ic: "📚", label: "学习", active: state.route === "learn" },
+    { id: "quests", ic: "📌", label: "委托板", badge: qCnt, active: state.route === "quests" },
+    { id: "exam", ic: "📝", label: "组卷", active: state.route === "exam" },
+    { id: "arcade", ic: "🕹️", label: "游乐厅", active: state.route === "arcade" },
+    { id: "more", ic: "⋯", label: "更多", active: moreRoutes.has(state.route) }
   ];
 
   syncNavContainer(
     document.getElementById("mobile-dock"),
     dockItems,
     ".dock-btn",
-    it => `<button class="dock-btn ${state.route === it.id ? "active" : ""}" data-act="${it.id === "more" ? "open-more" : "go"}" data-route="${it.id}">
-      <span class="text-lg leading-none">${it.ic}</span><span>${it.label}</span>
+    it => `<button class="dock-btn ${it.active ? "active" : ""}" data-act="${it.id === "more" ? "open-more" : "go"}" data-route="${it.id}">
+      <span class="text-lg leading-none">${it.ic}</span><span class="dock-label">${it.label}</span>
       ${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}
     </button>`
   );
