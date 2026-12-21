@@ -6,7 +6,7 @@
  * 3) 点击「开始游戏」才带着 ?autostart=1 进入对应游戏页开始计时
  * ===================================================================== */
 
-import { firebaseConfig, FB_SDK_BASE } from "../js/data.js";
+import { firebaseConfig, FB_SDK_BASE } from "../../js/data.js";
 import { GAME_CATALOG, PLAYTIME_PACKS } from "./game_data.js";
 
 let fb = null;

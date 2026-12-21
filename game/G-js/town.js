@@ -12,7 +12,7 @@ import {
   firebaseConfig,
   FB_SDK_BASE,
   AVATARS
-} from "../js/data.js";
+} from "../../js/data.js";
 import {
   PLAYTIME_PACKS,
   TOWN_SEEDS,
