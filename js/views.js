@@ -223,6 +223,13 @@ export function renderView() {
     clearQuestTimer();
   }
 
+  if (state.route === "exam") {
+    const curChip = document.querySelector("#exam-nav-strip .exam-q-num.current");
+    if (curChip && typeof curChip.scrollIntoView === "function") {
+      curChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+  }
+
   if (state.route === "arcade") {
     if (state.activeGame === "coin") mountCoinGame();
     else if (state.activeGame === "brick") mountBrickGame();
@@ -393,7 +400,7 @@ export function renderLearn() {
           <button class="qb-btn qb-btn-sm qb-btn-sand" data-act="buy-hint" ${state.answered || state.hintShown ? "disabled" : ""}>💡 锦囊 (-5 金币)</button>
           ${state.answered
             ? `<button id="next-q-btn" class="qb-btn qb-btn-sm qb-btn-teal" data-act="next-q" ${state.cooldownLeft > 0 ? "disabled" : ""}>${state.cooldownLeft > 0 ? "📖 阅读解析 (" + state.cooldownLeft + "s)" : "下一题 →"}</button>`
-            : `<button class="qb-btn qb-btn-sm qb-btn-teal" data-act="submit-ans" ${state.selectedIdx === null ? "disabled" : ""}>提交答案 (Enter)</button>`}
+            : `<button class="qb-btn qb-btn-sm qb-btn-teal" data-act="submit-ans" ${state.selectedIdx === null ? "disabled" : ""}>提交答案<span class="hide-sm"> (Enter)</span></button>`}
         </div>
         <div class="seg-bar">${segHtml}</div>
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-[#5C6475] mt-1.5">
@@ -623,7 +630,7 @@ export function renderExam() {
             <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-[#FFFDF9] border border-[#1E2433] inline-block"></i>未答</span>
           </div>
         </div>
-        <div class="flex flex-wrap gap-2 pt-1 pb-0.5 px-0.5">${navChips}</div>
+        <div class="exam-nav-strip" id="exam-nav-strip">${navChips}</div>
       </div>
 
       <article class="qb-card learn-q-card qb-scroll mr-1 mb-2">
@@ -793,7 +800,8 @@ export function renderArcade() {
           <button class="qb-btn qb-btn-xs qb-btn-sand" data-act="close-game">退出返回大厅</button>
         </div>
         <div class="game-cv-wrap"><canvas id="coin-cv" class="game-cv" width="480" height="320"></canvas></div>
-        <div class="shrink-0 text-[11px] sm:text-xs font-bold text-[#5C6475]">操作：手指 / 鼠标在画布内左右拖动，或使用方向键 ← →</div>
+        <div id="coin-touch-bar" class="game-touch-bar shrink-0" data-hint="← 左右滑动控制接币篮 →"><div class="game-touch-knob" id="coin-touch-knob">⋮⋮</div></div>
+        <div class="shrink-0 text-[11px] sm:text-xs font-bold text-[#5C6475]">操作：在下方滑轨/画布拖动，或使用方向键 ← →</div>
       </div>`;
     } else if (state.activeGame === "brick") {
       stage = `<div class="qb-card flex-1 min-h-0 flex flex-col p-[clamp(10px,1.5vh,18px)] text-center overflow-hidden mr-1 mb-1">
@@ -803,7 +811,8 @@ export function renderArcade() {
           <button class="qb-btn qb-btn-xs qb-btn-sand" data-act="close-game">退出返回大厅</button>
         </div>
         <div class="game-cv-wrap"><canvas id="brick-cv" class="game-cv" width="480" height="320"></canvas></div>
-        <div class="shrink-0 text-[11px] sm:text-xs font-bold text-[#5C6475]">操作：手指 / 鼠标拖动挡板，或使用方向键 ← →</div>
+        <div id="brick-touch-bar" class="game-touch-bar shrink-0" data-hint="← 左右滑动控制挡板 →"><div class="game-touch-knob" id="brick-touch-knob">⋮⋮</div></div>
+        <div class="shrink-0 text-[11px] sm:text-xs font-bold text-[#5C6475]">操作：在下方滑轨/画布拖动，或使用方向键 ← →</div>
       </div>`;
     } else if (state.activeGame === "g2048" && state.g2048) {
       const g = state.g2048;
@@ -946,7 +955,7 @@ export function renderRanking() {
       </div>` : ""}
 
       <section class="qb-card flex-1 min-h-0 qb-scroll overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[460px]">
+        <table class="ranking-desktop-table w-full text-left border-collapse text-xs sm:text-sm min-w-[460px]">
           <thead class="bg-[#F3EAD8] border-b-2 border-[#1E2433] sticky top-0 z-10">
             <tr><th class="p-2.5">#</th><th class="p-2.5">玩家</th><th class="p-2.5">段位</th><th class="p-2.5">已通单元</th><th class="p-2.5">正确率</th><th class="p-2.5">${state.lbPeriod === "week" ? "本周答对" : "累计 XP"}</th></tr>
           </thead>
@@ -961,6 +970,22 @@ export function renderRanking() {
             </tr>`).join("")}
           </tbody>
         </table>
+        <div class="ranking-mobile-list">
+          ${rows.length === 0 ? `<div class="p-6 text-center text-xs font-bold text-[#5C6475]">当前筛选下暂无排行数据，快去刷几题抢占榜首！</div>` : rows.map((r, i) => `<div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border-2 border-[#1E2433] ${r.uid === state.uid ? "bg-[#FFF6DC]" : "bg-[#FAF6EE]"}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 text-center font-black text-sm shrink-0">${i + 1}</span>
+              <span class="avatar-chip w-8 h-8 text-base shrink-0 ${frameCss(r.avatarFrame)}">${esc(r.avatar || "🦊")}</span>
+              <div class="min-w-0">
+                <div class="font-black text-sm truncate">${esc(r.nickname)}${r.uid === state.uid ? " (我)" : ""}</div>
+                <div class="text-[11px] font-bold text-[#5C6475]">Lv.${r.stage || 1} · 通关 ${r.unitsCleared || 0} · 正确率 ${r.accuracy || 0}%</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-black text-sm text-[#1E2433]">${state.lbPeriod === "week" ? (r.weeklyCorrect || 0) : (r.xp || 0)}</div>
+              <div class="text-[10px] font-bold text-[#5C6475]">${state.lbPeriod === "week" ? "本周答对" : "XP"}</div>
+            </div>
+          </div>`).join("")}
+        </div>
       </section>
 
       <section class="shrink-0 qb-card p-3 sm:p-4 bg-[#E5F5F2] flex flex-wrap items-center justify-between gap-2.5">

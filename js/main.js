@@ -354,8 +354,9 @@ export function showFbBanner(msg) {
 export function openModal(title, bodyHtml, widthClass) {
   const root = document.getElementById("modal-root");
   if (!root) return;
-  root.innerHTML = `<div class="fixed inset-0 z-[100] bg-[#1E2433]/55 flex items-center justify-center p-3 sm:p-4" data-act="modal-bg">
-    <div class="qb-card w-full ${widthClass || "max-w-md"} max-h-[90dvh] flex flex-col bg-[#FFFDF9] overflow-hidden">
+  root.innerHTML = `<div class="qb-modal-overlay fixed inset-0 z-[100] bg-[#1E2433]/55 flex items-center justify-center p-3 sm:p-4" data-act="modal-bg">
+    <div class="qb-card qb-modal-card w-full ${widthClass || "max-w-md"} max-h-[90dvh] flex flex-col bg-[#FFFDF9] overflow-hidden">
+      <div class="qb-sheet-handle" aria-hidden="true"></div>
       <div class="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-b-2 border-[#F3EAD8]">
         <h3 class="text-base sm:text-lg font-black m-0">${esc(title)}</h3>
         <button class="qb-btn qb-btn-xs qb-btn-sand" data-act="close-modal">关闭</button>

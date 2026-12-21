@@ -1,24 +1,111 @@
 /* =====================================================================
- * QuestBoard 智币棋盘 · js/games.js
+ * QuestBoard 智币棋盘 · js/games.js（移动端优化版）
  * 职责：集中管理游乐厅的 3 款小游戏引擎：
- *       1) 金币雨大作战 (mountCoinGame)
- *       2) 砖块冲冲冲 (mountBrickGame)
+ *       1) 金币雨大作战 (mountCoinGame) — 支持 DPR 高清缩放 + 防遮挡滑轨
+ *       2) 砖块冲冲冲 (mountBrickGame) — 支持 DPR 高清缩放 + 防遮挡滑轨
  *       3) 糖果 2048 (init2048 / add2048Tile / move2048)
- * 提示：以后调整球速、掉落概率、返币比例或 2048 规则，只需改本文件。
  * ===================================================================== */
 
 import { scheduleSave } from "./firebase.js";
 import { renderView } from "./views.js";
 import { state, updateTopCounters, toast, playSfx } from "./main.js";
 
+/** 按设备 DPR 缩放 Canvas 内部分辨率，避免高分屏手机文字/描边发糊 */
+function setupHiDpiCanvas(cv, logicalW, logicalH) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(logicalW * dpr);
+  cv.height = Math.round(logicalH * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+/** 同步底部防遮挡滑轨的滑块位置 */
+function syncTouchKnob(knobEl, val, minVal, maxVal) {
+  if (!knobEl) return;
+  const pct = (val - minVal) / (maxVal - minVal);
+  const clamped = Math.max(0, Math.min(1, pct));
+  // 留出滑块宽度边距，避免贴出轨道
+  knobEl.style.left = `calc(${(clamped * 100).toFixed(2)}% + ${(0.5 - clamped) * 68}px)`;
+}
+
+/** 为 Canvas 与底部触控滑轨绑定统一的 Pointer Events 拖动控制 */
+function bindHorizontalControl(cv, bar, knob, minX, maxX, logicalW, onSetX) {
+  const mapClientX = (el, clientX) => {
+    const r = el.getBoundingClientRect();
+    const ratio = r.width > 0 ? (clientX - r.left) / r.width : 0.5;
+    return Math.max(minX, Math.min(maxX, ratio * logicalW));
+  };
+  const mapBarClientX = (el, clientX) => {
+    const r = el.getBoundingClientRect();
+    const ratio = r.width > 0 ? (clientX - r.left) / r.width : 0.5;
+    return Math.max(minX, Math.min(maxX, minX + ratio * (maxX - minX)));
+  };
+
+  let cvDragging = false;
+  const onCvDown = e => {
+    cvDragging = true;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    onSetX(mapClientX(cv, e.clientX));
+  };
+  const onCvMove = e => {
+    if (cvDragging || e.pointerType === "mouse") {
+      onSetX(mapClientX(cv, e.clientX));
+    }
+  };
+  const onCvUp = () => { cvDragging = false; };
+
+  cv.addEventListener("pointerdown", onCvDown);
+  cv.addEventListener("pointermove", onCvMove);
+  cv.addEventListener("pointerup", onCvUp);
+  cv.addEventListener("pointercancel", onCvUp);
+
+  let barDragging = false;
+  const onBarDown = e => {
+    barDragging = true;
+    if (bar) {
+      try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+      onSetX(mapBarClientX(bar, e.clientX));
+    }
+  };
+  const onBarMove = e => {
+    if (barDragging && bar) {
+      onSetX(mapBarClientX(bar, e.clientX));
+    }
+  };
+  const onBarUp = () => { barDragging = false; };
+
+  if (bar) {
+    bar.addEventListener("pointerdown", onBarDown);
+    bar.addEventListener("pointermove", onBarMove);
+    bar.addEventListener("pointerup", onBarUp);
+    bar.addEventListener("pointercancel", onBarUp);
+  }
+
+  return () => {
+    cv.removeEventListener("pointerdown", onCvDown);
+    cv.removeEventListener("pointermove", onCvMove);
+    cv.removeEventListener("pointerup", onCvUp);
+    cv.removeEventListener("pointercancel", onCvUp);
+    if (bar) {
+      bar.removeEventListener("pointerdown", onBarDown);
+      bar.removeEventListener("pointermove", onBarMove);
+      bar.removeEventListener("pointerup", onBarUp);
+      bar.removeEventListener("pointercancel", onBarUp);
+    }
+  };
+}
+
 /** 启动「金币雨大作战」Canvas 循环并注册清理回调 */
 export function mountCoinGame() {
   const cv = document.getElementById("coin-cv");
   const hud = document.getElementById("cg-hud");
+  const bar = document.getElementById("coin-touch-bar");
+  const knob = document.getElementById("coin-touch-knob");
   if (!cv) return;
-  const ctx = cv.getContext("2d");
+  const ctx = setupHiDpiCanvas(cv, 480, 320);
 
-  let px = 210;
+  let px = 240;
   let score = 0;
   let timeLeft = 30;
   let running = true;
@@ -28,6 +115,8 @@ export function mountCoinGame() {
   let spawn = 0;
   const keys = { l: false, r: false };
 
+  syncTouchKnob(knob, px, 28, 452);
+
   const kd = e => {
     if (e.key === "ArrowLeft") keys.l = true;
     if (e.key === "ArrowRight") keys.r = true;
@@ -36,24 +125,13 @@ export function mountCoinGame() {
     if (e.key === "ArrowLeft") keys.l = false;
     if (e.key === "ArrowRight") keys.r = false;
   };
-  const moveX = cx => {
-    const r = cv.getBoundingClientRect();
-    px = Math.max(24, Math.min(456, ((cx - r.left) / r.width) * 480));
-  };
-  const mm = e => {
-    if (e.buttons || e.pointerType === "mouse") moveX(e.clientX);
-  };
-  const tm = e => {
-    if (e.touches[0]) {
-      e.preventDefault();
-      moveX(e.touches[0].clientX);
-    }
-  };
 
   window.addEventListener("keydown", kd);
   window.addEventListener("keyup", ku);
-  cv.addEventListener("pointermove", mm);
-  cv.addEventListener("touchmove", tm, { passive: false });
+  const unbindCtrl = bindHorizontalControl(cv, bar, knob, 28, 452, 480, nextX => {
+    px = nextX;
+    syncTouchKnob(knob, px, 28, 452);
+  });
 
   function endCoinGame() {
     running = false;
@@ -80,8 +158,14 @@ export function mountCoinGame() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     timeLeft = Math.max(0, timeLeft - dt);
-    if (keys.l) px = Math.max(24, px - 280 * dt);
-    if (keys.r) px = Math.min(456, px + 280 * dt);
+    if (keys.l) {
+      px = Math.max(28, px - 280 * dt);
+      syncTouchKnob(knob, px, 28, 452);
+    }
+    if (keys.r) {
+      px = Math.min(452, px + 280 * dt);
+      syncTouchKnob(knob, px, 28, 452);
+    }
 
     spawn += dt;
     if (spawn >= 0.42) {
@@ -142,8 +226,7 @@ export function mountCoinGame() {
     cancelAnimationFrame(raf);
     window.removeEventListener("keydown", kd);
     window.removeEventListener("keyup", ku);
-    cv.removeEventListener("pointermove", mm);
-    cv.removeEventListener("touchmove", tm);
+    unbindCtrl();
   };
 }
 
@@ -151,10 +234,12 @@ export function mountCoinGame() {
 export function mountBrickGame() {
   const cv = document.getElementById("brick-cv");
   const hud = document.getElementById("bk-hud");
+  const bar = document.getElementById("brick-touch-bar");
+  const knob = document.getElementById("brick-touch-knob");
   if (!cv) return;
-  const ctx = cv.getContext("2d");
+  const ctx = setupHiDpiCanvas(cv, 480, 320);
 
-  let pad = 200;
+  let pad = 240;
   let bx = 240;
   let by = 220;
   let vx = 185;
@@ -164,6 +249,8 @@ export function mountBrickGame() {
   let raf = null;
   let last = performance.now();
   const keys = { l: false, r: false };
+
+  syncTouchKnob(knob, pad, 42, 438);
 
   const colors = ["#E76F51", "#F4B942", "#2A9D8F", "#7C5CBF"];
   const bricks = [];
@@ -181,24 +268,13 @@ export function mountBrickGame() {
     if (e.key === "ArrowLeft") keys.l = false;
     if (e.key === "ArrowRight") keys.r = false;
   };
-  const moveX = cx => {
-    const r = cv.getBoundingClientRect();
-    pad = Math.max(40, Math.min(440, ((cx - r.left) / r.width) * 480));
-  };
-  const mm = e => {
-    if (e.buttons || e.pointerType === "mouse") moveX(e.clientX);
-  };
-  const tm = e => {
-    if (e.touches[0]) {
-      e.preventDefault();
-      moveX(e.touches[0].clientX);
-    }
-  };
 
   window.addEventListener("keydown", kd);
   window.addEventListener("keyup", ku);
-  cv.addEventListener("pointermove", mm);
-  cv.addEventListener("touchmove", tm, { passive: false });
+  const unbindCtrl = bindHorizontalControl(cv, bar, knob, 42, 438, 480, nextX => {
+    pad = nextX;
+    syncTouchKnob(knob, pad, 42, 438);
+  });
 
   function finish(won) {
     running = false;
@@ -224,8 +300,14 @@ export function mountBrickGame() {
     if (!running) return;
     const dt = Math.min(0.04, (now - last) / 1000);
     last = now;
-    if (keys.l) pad = Math.max(40, pad - 300 * dt);
-    if (keys.r) pad = Math.min(440, pad + 300 * dt);
+    if (keys.l) {
+      pad = Math.max(42, pad - 300 * dt);
+      syncTouchKnob(knob, pad, 42, 438);
+    }
+    if (keys.r) {
+      pad = Math.min(438, pad + 300 * dt);
+      syncTouchKnob(knob, pad, 42, 438);
+    }
 
     bx += vx * dt;
     by += vy * dt;
@@ -291,8 +373,7 @@ export function mountBrickGame() {
     cancelAnimationFrame(raf);
     window.removeEventListener("keydown", kd);
     window.removeEventListener("keyup", ku);
-    cv.removeEventListener("pointermove", mm);
-    cv.removeEventListener("touchmove", tm);
+    unbindCtrl();
   };
 }
 

@@ -51,6 +51,10 @@ html, body {
   height: 100%;
   height: 100dvh;
   overflow: hidden;
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-right: max(8px, env(safe-area-inset-right));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding-left: max(8px, env(safe-area-inset-left));
 }
 
 #app-shell {
@@ -69,7 +73,7 @@ html, body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: clamp(8px, 1.35vh, 16px) clamp(10px, 1.5vw, 20px);
+  padding: clamp(8px, 1.35vh, 16px) max(clamp(10px, 1.5vw, 20px), env(safe-area-inset-right)) clamp(8px, 1.35vh, 16px) max(clamp(10px, 1.5vw, 20px), env(safe-area-inset-left));
 }
 
 .view-fit {
@@ -255,12 +259,12 @@ button { cursor: pointer; }
 .frame-plum { box-shadow: 0 0 0 3px #7C5CBF, 2px 2px 0 3px #1E2433; }
 .frame-rainbow { box-shadow: 0 0 0 3px #EC4899, 2px 2px 0 3px #1E2433; }
 
-/* 顶部导航栏 */
+/* 顶部导航栏（适配刘海屏/灵动岛/横屏安全区） */
 .topbar {
   flex-shrink: 0;
   z-index: 40;
   width: 100%;
-  padding: clamp(6px, 1.1vh, 10px) clamp(10px, 1.5vw, 20px) 0;
+  padding: max(clamp(6px, 1.1vh, 10px), env(safe-area-inset-top)) max(clamp(10px, 1.5vw, 20px), env(safe-area-inset-right)) 0 max(clamp(10px, 1.5vw, 20px), env(safe-area-inset-left));
   max-width: 1360px;
   margin: 0 auto;
 }
@@ -875,10 +879,90 @@ canvas.game-cv {
   }
 }
 
+/* 考卷题号导航条：桌面端自动换行，手机端单行横向滑动 */
+.exam-nav-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 2px 2px;
+}
+
+/* 街机底部防手指遮挡滑轨（手机/平板触控优先展示） */
+.game-touch-bar {
+  display: none;
+  position: relative;
+  width: min(100%, 420px);
+  height: 44px;
+  margin: 6px auto 2px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sand);
+  box-shadow: inset 0 2px 0 rgba(30, 36, 51, 0.08), 2px 2px 0 var(--ink);
+  touch-action: none;
+  user-select: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.game-touch-bar::before {
+  content: attr(data-hint);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+  pointer-events: none;
+}
+.game-touch-knob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 68px;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+}
+@media (hover: none) and (pointer: coarse) {
+  .game-touch-bar { display: flex; }
+}
+
+/* 底部抽屉提示条（仅手机端显示） */
+.qb-sheet-handle { display: none; }
+
+/* 排行榜桌面表格 vs 手机端卡片列表 */
+.ranking-mobile-list { display: none; }
+
+@keyframes sheetSlideUp {
+  from { transform: translate3d(0, 100%, 0); opacity: 0.85; }
+  to   { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+
 @media (max-width: 768px) {
   .hide-sm { display: none !important; }
-  .topbar { padding: 6px 8px 0; }
+  .topbar { padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); }
   .topbar-inner { padding: 5px 9px; }
+  .qb-scroll { scrollbar-gutter: auto; }
+  /* 防止 iOS Safari 聚焦输入框时强制放大页面 */
+  .qb-input, .qb-select, .qb-textarea { font-size: 16px !important; min-height: 44px; }
+  .qb-btn-sm { min-height: 38px; padding: 7px 12px; }
+  .qb-btn-xs { min-height: 32px; padding: 5px 10px; }
+  .exam-q-num { min-width: 40px; height: 40px; font-size: 13.5px; }
+  .exam-nav-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 4px 2px 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .exam-nav-strip::-webkit-scrollbar { display: none; }
   .learn-grid { grid-template-columns: minmax(0, 1fr); position: relative; }
   .chapters-panel {
     display: none;
@@ -890,10 +974,35 @@ canvas.game-cv {
     padding: 12px;
   }
   .chapters-panel.open-mobile { display: flex; }
-  .mobile-chapter-btn { display: flex !important; flex-shrink: 0; padding: 7px 12px; font-size: 13px; margin-bottom: 6px; }
-  .options-grid { grid-template-columns: 1fr; gap: 6px; }
-  .opt-btn { padding: 7px 10px; font-size: 13.5px; }
+  .mobile-chapter-btn { display: flex !important; flex-shrink: 0; padding: 8px 12px; font-size: 13.5px; min-height: 42px; margin-bottom: 6px; }
+  .options-grid { grid-template-columns: 1fr; gap: 8px; }
+  .opt-btn { min-height: 48px; padding: 10px 12px; font-size: 14.5px; }
   .mobile-dock { display: grid; }
+  .game-touch-bar { display: flex; }
+  /* 手机端弹窗升级为底部抽屉 Bottom Sheet */
+  .qb-modal-overlay { align-items: flex-end !important; padding: 0 !important; }
+  .qb-modal-card {
+    max-width: 100% !important;
+    border-radius: 22px 22px 0 0 !important;
+    border-bottom: none !important;
+    box-shadow: 0 -4px 0 var(--ink) !important;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .qb-sheet-handle {
+    display: block;
+    width: 42px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(30, 36, 51, 0.22);
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .ranking-desktop-table { display: none; }
+  .ranking-mobile-list { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
 }
 
 @media (max-height: 680px) {
