@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF6EE" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="智币小屋" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect x='12' y='12' width='168' height='168' rx='44' fill='%232A9D8F' stroke='%231E2433' stroke-width='14'/%3E%3Ctext x='96' y='124' font-size='96' text-anchor='middle'%3E%F0%9F%8F%A1%3C/text%3E%3C/svg%3E" />
+  <title>智币小屋 · QuestTown 养成冒险</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="../styles.css" />
+  <style>
+    .town-shell {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .town-room {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 210px;
+      border: 3px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      background: linear-gradient(to bottom, #DFF2EE 0%, #DFF2EE 60%, #F3DEC0 60%, #E6C79C 100%);
+      transition: background 0.6s ease;
+    }
+    .town-room.night {
+      background: linear-gradient(to bottom, #2A3550 0%, #3E4A6B 60%, #C7AD8A 60%, #B39671 100%);
+    }
+    .town-window {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(190px, 46vw);
+      height: 82px;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      background: linear-gradient(to bottom, #9ED8F6 0%, #E2F5FF 100%);
+      overflow: hidden;
+      box-shadow: inset 0 -6px 0 rgba(255,255,255,0.4);
+    }
+    .town-room.night .town-window {
+      background: linear-gradient(to bottom, #1B243E 0%, #314068 100%);
+    }
+    .town-window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, transparent 48%, var(--ink) 48%, var(--ink) 52%, transparent 52%),
+                  linear-gradient(to bottom, transparent 47%, var(--ink) 47%, var(--ink) 53%, transparent 53%);
+    }
+    .town-sky-icon {
+      position: absolute;
+      top: 10px;
+      right: 16px;
+      font-size: 24px;
+    }
+    .town-rug {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(220px, 56vw);
+      height: 46px;
+      border-radius: 999px;
+      background: rgba(231, 111, 81, 0.24);
+      border: 2.5px dashed rgba(30, 36, 51, 0.35);
+    }
+    .town-pet-btn {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: transparent;
+      border: none;
+      font-size: clamp(64px, 12vh, 88px);
+      line-height: 1;
+      cursor: pointer;
+      filter: drop-shadow(0 6px 0 rgba(30, 36, 51, 0.16));
+      animation: petIdle 2.6s ease-in-out infinite;
+      transition: transform 0.12s ease;
+      z-index: 5;
+      touch-action: manipulation;
+    }
+    .town-pet-btn:active { transform: translateX(-50%) scale(0.92); }
+    .town-pet-btn.bounce { animation: petJump 0.45s cubic-bezier(.18,.89,.32,1.28); }
+    @keyframes petIdle {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-6px); }
+    }
+    @keyframes petJump {
+      0% { transform: translateX(-50%) scale(1, 1) translateY(0); }
+      35% { transform: translateX(-50%) scale(1.12, 0.9) translateY(-20px); }
+      70% { transform: translateX(-50%) scale(0.96, 1.04) translateY(0); }
+      100% { transform: translateX(-50%) scale(1, 1) translateY(0); }
+    }
+    .town-speech {
+      position: absolute;
+      bottom: clamp(114px, 21vh, 140px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 2px 2px 0 var(--ink);
+      white-space: nowrap;
+      max-width: 86%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .decor-slot {
+      position: absolute;
+      font-size: clamp(28px, 5vh, 38px);
+      filter: drop-shadow(0 3px 0 rgba(30, 36, 51, 0.16));
+      pointer-events: none;
+      z-index: 3;
+    }
+    .slot-plant { bottom: 32px; left: 12px; }
+    .slot-bookshelf { bottom: 42%; left: 10px; }
+    .slot-lamp { bottom: 42%; right: 12px; }
+    .slot-pillow { bottom: 26px; left: calc(50% - 88px); font-size: 30px; }
+    .slot-art { top: 20px; left: 16px; font-size: 30px; }
+    .slot-sofa { bottom: 30px; right: 10px; font-size: clamp(34px, 6vh, 44px); }
+    .float-fx {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: 18px;
+      z-index: 10;
+      animation: floatUp 0.9s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(1.25); }
+    }
+    .timer-pill.low {
+      background: var(--terra-soft);
+      color: #9A3412;
+      animation: pulseWarn 1s ease-in-out infinite;
+    }
+    @keyframes pulseWarn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    .town-dock {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--paper);
+      border-top: 2.5px solid var(--ink);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      flex-shrink: 0;
+    }
+    .town-tab-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .town-tab-btn.active {
+      background: var(--gold);
+      border-color: var(--ink);
+      color: var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .plot-card {
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      background: #FFFDF9;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .plot-card.ready {
+      background: var(--gold-soft);
+    }
+  </style>
+</head>
+<body>
+  <!-- 未登录或加载中的入口状态 -->
+  <div id="town-gate" class="flex items-center justify-center h-[100dvh] p-4">
+    <div class="qb-card p-6 text-center max-w-sm w-full bg-[#FFF6DC]">
+      <div class="text-4xl mb-2">🏡</div>
+      <div class="text-lg font-black">正在连接智币小屋…</div>
+      <div class="text-xs font-bold text-[#5C6475] mt-1">正在同步你的 QuestBoard 账号与专属宠物存档</div>
+    </div>
+  </div>
+
+  <!-- 已登录小屋主界面 -->
+  <div id="town-shell" class="town-shell hidden">
+    <!-- 顶部极简状态栏 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="./games.html" id="back-main-btn" class="qb-btn qb-btn-xs qb-btn-sand no-underline shrink-0">← 游戏大厅</a>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span id="town-timer-pill" class="qb-pill timer-pill pill-teal text-xs sm:text-sm" title="剩余游玩时间">⏳ <b id="town-timer-val">00:00</b></span>
+          <button id="town-pause-btn" type="button" class="qb-btn qb-btn-xs qb-btn-sand shrink-0">⏸ 暂停</button>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="qb-pill pill-gold text-xs sm:text-sm" title="主站金币">🪙 <b id="town-coin-val">0</b></span>
+          <span class="qb-pill pill-plum text-xs sm:text-sm hide-sm" title="小屋星露">💧 <b id="town-dew-val">0</b></span>
+          <button id="town-topup-btn" type="button" class="qb-btn qb-btn-xs qb-btn-gold shrink-0">+ 续时</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content max-w-4xl mx-auto gap-2.5">
+      <!-- 顶部身份与小屋等级条 -->
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="town-user-avatar" class="avatar-chip w-8 h-8 text-base">🦊</span>
+          <div class="min-w-0">
+            <div class="text-sm font-black truncate"><span id="town-user-name">探险家</span> 的智币小屋</div>
+            <div class="text-[11px] font-bold text-[#5C6475]">Lv.<b id="town-lv">1</b> · 经验 <span id="town-exp-text">0/60</span> · 星露 💧<b id="town-dew-inline">0</b></div>
+          </div>
+        </div>
+        <span id="town-mood-badge" class="qb-tag">心情良好 · 收获正常</span>
+      </div>
+
+      <!-- 实时小屋场景（点击宠物互动） -->
+      <section id="town-room" class="town-room">
+        <div class="town-window"><span id="town-sky-icon" class="town-sky-icon">☀️</span></div>
+        <div id="town-decor-layer"></div>
+        <div class="town-rug"></div>
+        <div id="town-speech" class="town-speech">点我摸摸头，今天也一起加油！</div>
+        <button id="town-pet-btn" type="button" class="town-pet-btn" aria-label="与宠物互动">🦊</button>
+        <div id="town-fx-layer" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- 暂停或时间耗尽锁定遮罩 -->
+        <div id="town-lock-overlay" class="hidden absolute inset-0 z-20 bg-[#1E2433]/65 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="qb-card p-5 max-w-sm w-full bg-[#FFFDF9] text-center">
+            <div id="lock-icon" class="text-4xl mb-1.5">⏳</div>
+            <h2 id="lock-title" class="text-lg font-black m-0 mb-1">游玩时间已用完</h2>
+            <p id="lock-desc" class="text-xs font-bold text-[#5C6475] m-0 mb-3">用做题赚到的金币兑换时长，即可继续陪伴宠物和种花！</p>
+            <div id="lock-packs" class="grid grid-cols-3 gap-2 mb-3"></div>
+            <div class="flex gap-2">
+              <button id="lock-resume-btn" type="button" class="hidden qb-btn qb-btn-sm qb-btn-teal flex-1">继续游玩</button>
+              <a href="../index.html#/learn" class="qb-btn qb-btn-sm qb-btn-gold flex-1 no-underline">回主站赚金币</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 下方交互面板（宠物互动 / 花园种植 / 装扮商店） -->
+      <section class="qb-card shrink-0 max-h-[42dvh] min-h-[168px] flex flex-col p-3 bg-[#FFFDF9] overflow-hidden">
+        <div id="town-panel-body" class="flex-1 min-h-0 qb-scroll pr-0.5"></div>
+      </section>
+    </main>
+
+    <!-- 底部切换标签栏 -->
+    <nav class="town-dock">
+      <button type="button" class="town-tab-btn active" data-town-tab="care"><span>🐾</span><span>互动</span></button>
+      <button type="button" class="town-tab-btn" data-town-tab="garden"><span>🌻</span><span>花园</span></button>
+      <button type="button" class="town-tab-btn" data-town-tab="shop"><span>🛋️</span><span>装扮</span></button>
+    </nav>
+  </div>
+
+  <div id="toast-root" class="fixed top-16 right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+  <div id="modal-root"></div>
+
+  <script type="module" src="./G-js/town.js"></script>
+</body>
+</html>

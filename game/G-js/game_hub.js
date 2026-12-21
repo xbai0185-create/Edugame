@@ -1,6 +1,6 @@
 /* =====================================================================
- * QuestBoard 智币棋盘 · js/game_hub.js
- * 独立游戏大厅逻辑：
+ * QuestBoard 智币棋盘 · G-js/game_hub.js
+ * 独立游戏大厅逻辑（对齐 index.html 手机端 Dock 切换 + .qb-scroll 结构）：
  * 1) 延续主站 Firebase Auth 登录态与 Firestore users/{uid}
  * 2) 大厅内兑换游玩时间只累加 playTimeSec，绝对不开始倒计时
  * 3) 点击「开始游戏」才带着 ?autostart=1 进入对应游戏页开始计时
@@ -17,6 +17,7 @@ const hubState = {
   uid: null,
   profile: null,
   playTimeSec: 0,
+  tab: "games",
   busy: false
 };
 
@@ -48,6 +49,15 @@ function toast(msg, kind = "info") {
   setTimeout(() => el.remove(), 3000);
 }
 
+function switchHubTab(tab) {
+  hubState.tab = tab;
+  document.getElementById("sec-games")?.classList.toggle("is-active", tab === "games");
+  document.getElementById("sec-packs")?.classList.toggle("is-active", tab === "packs");
+  document.querySelectorAll("[data-hub-tab]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.hubTab === tab);
+  });
+}
+
 function renderNeedLogin() {
   const gate = document.getElementById("hub-gate");
   const shell = document.getElementById("hub-shell");
@@ -73,12 +83,14 @@ function renderHub() {
   const timeBadge = document.getElementById("hub-time-badge");
   const nickEl = document.getElementById("hub-nickname");
   const avEl = document.getElementById("hub-avatar");
+  const avSmEl = document.getElementById("hub-avatar-sm");
 
   if (coinEl) coinEl.textContent = String(coins);
   if (timeEl) timeEl.textContent = timeText;
   if (timeBadge) timeBadge.textContent = timeText;
   if (nickEl) nickEl.textContent = p.nickname || "探险家";
   if (avEl) avEl.textContent = p.avatar || "🦊";
+  if (avSmEl) avSmEl.textContent = p.avatar || "🦊";
 
   const packsEl = document.getElementById("hub-packs");
   if (packsEl) {
@@ -115,8 +127,8 @@ function renderHub() {
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
           ${g.available
             ? `<span class="text-xs font-bold text-[#5C6475]">${hasTime ? `可用 ${timeText}` : "需先兑换时间"}</span>
-               <button type="button" class="qb-btn qb-btn-sm hub-start-btn w-full sm:w-auto ${hasTime ? "qb-btn-teal" : "qb-btn-sand"}" data-hub-act="start-game" data-url="${esc(g.url)}">
-                 ${hasTime ? "▶ 开始游戏（开始计时）" : "请先在上方买时间"}
+               <button type="button" class="qb-btn qb-btn-sm hub-start-btn w-full sm:w-auto ${hasTime ? "qb-btn-teal" : "qb-btn-gold"}" data-hub-act="${hasTime ? "start-game" : "go-packs"}" data-url="${esc(g.url)}">
+                 ${hasTime ? "▶ 开始游戏（开始计时）" : "⏱️ 去兑换游玩时间"}
                </button>`
             : `<span class="text-xs font-bold text-[#5C6475]">敬请期待</span>
                <button type="button" class="qb-btn qb-btn-sm hub-start-btn w-full sm:w-auto qb-btn-sand" disabled>暂未开放</button>`}
@@ -161,14 +173,24 @@ async function buyPack(packId) {
 
 function bindEvents() {
   document.addEventListener("click", ev => {
+    const tabBtn = ev.target.closest("[data-hub-tab]");
+    if (tabBtn) {
+      switchHubTab(tabBtn.dataset.hubTab);
+      return;
+    }
     const btn = ev.target.closest("[data-hub-act]");
     if (!btn) return;
     const act = btn.dataset.hubAct;
     if (act === "buy-pack") {
       buyPack(btn.dataset.pid);
+    } else if (act === "go-packs") {
+      switchHubTab("packs");
+      document.getElementById("sec-packs")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      toast("先用金币兑换时间，再回来点击开始游戏！", "gold");
     } else if (act === "start-game") {
       if (hubState.playTimeSec <= 0) {
-        toast("还没有可用游玩时间，请先在上方用金币兑换哦！", "bad");
+        switchHubTab("packs");
+        toast("还没有可用游玩时间，请先兑换哦！", "bad");
         return;
       }
       const url = btn.dataset.url;
@@ -208,6 +230,7 @@ async function initHub() {
 
         document.getElementById("hub-gate").classList.add("hidden");
         document.getElementById("hub-shell").classList.remove("hidden");
+        switchHubTab(hubState.tab);
         renderHub();
       } catch (err) {
         console.warn("[Hub load err]", err);
