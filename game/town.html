@@ -602,32 +602,35 @@
       background: rgba(255, 253, 249, 0.94);
       border: 3px solid var(--ink);
       border-radius: 22px;
-      padding: 9px 12px 10px;
+      padding: 9px 12px 6px;
       box-shadow: var(--shadow-lg);
       max-width: 100%;
       overflow-x: auto;
       scroll-behavior: smooth;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: thin;
-      scrollbar-color: var(--gold) var(--sand);
+      scrollbar-color: rgba(30, 36, 51, 0.2) transparent;
     }
-    /* 与智币小屋风格一致的圆角粗描边横向滚动条 */
+    /* 与主站 styles.css .qb-scroll 统一的手账风柔和横向滚动条 */
     .tray::-webkit-scrollbar {
-      height: 10px;
+      height: 8px;
     }
     .tray::-webkit-scrollbar-track {
-      background: var(--sand);
-      border: 2px solid var(--ink);
-      border-radius: 999px;
-      margin: 0 12px;
+      background: transparent;
+      margin: 0 18px;
     }
     .tray::-webkit-scrollbar-thumb {
-      background: var(--gold);
-      border: 2px solid var(--ink);
+      background-color: rgba(30, 36, 51, 0.16);
+      border: 2px solid transparent;
+      background-clip: content-box;
       border-radius: 999px;
+      transition: background-color 0.18s ease;
+    }
+    .tray:hover::-webkit-scrollbar-thumb {
+      background-color: rgba(30, 36, 51, 0.30);
     }
     .tray::-webkit-scrollbar-thumb:hover {
-      background: var(--terra);
+      background-color: var(--gold);
     }
     .tool-btn {
       position: relative;
