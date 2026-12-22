@@ -74,8 +74,13 @@
     <!-- 主视图内容挂载区 -->
     <main id="view-root" class="main-content max-w-[1360px] mx-auto"></main>
 
-    <!-- 移动端底部 Dock 导航栏（由 js/views.js 动态渲染） -->
-    <nav id="mobile-dock" class="mobile-dock"></nav>
+    <!-- 移动端底部导航栏：左侧 4 项可拖动滑块 Dock + 右侧独立「更多」按钮 -->
+    <div id="mobile-dock-bar" class="mobile-dock-bar">
+      <nav id="mobile-dock" class="mobile-dock"></nav>
+      <button id="mobile-more-btn" type="button" class="dock-btn dock-more-standalone" data-act="open-more" aria-label="更多功能">
+        <span class="text-lg leading-none">⋯</span><span class="dock-label">更多</span>
+      </button>
+    </div>
   </div>
 
   <!-- 全局轻提示与弹窗容器 -->

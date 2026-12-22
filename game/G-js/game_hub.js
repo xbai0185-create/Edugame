@@ -380,7 +380,17 @@ async function applyAdminUpdate(patchFn, successMsg) {
   }
 }
 
+let resetCountdownTimer = null;
+
+function clearResetCountdown() {
+  if (resetCountdownTimer) {
+    clearInterval(resetCountdownTimer);
+    resetCountdownTimer = null;
+  }
+}
+
 function renderResetModal() {
+  clearResetCountdown();
   const root = document.getElementById("admin-modal-root");
   if (!root) return;
   const m = hubState.resetModal;
@@ -391,6 +401,7 @@ function renderResetModal() {
     : "将该玩家的剩余游玩时间直接清零（00:00）。";
 
   if (m.step === 1) {
+    let left = 4;
     root.innerHTML = `
       <div class="fixed inset-0 z-[180] bg-[#1E2433]/60 flex items-center justify-center p-4" data-admin-act="close-reset-bg">
         <div class="qb-card p-5 max-w-sm w-full bg-[#FFFDF9] space-y-3">
@@ -400,11 +411,26 @@ function renderResetModal() {
           </div>
           <div class="flex gap-2">
             <button type="button" class="qb-btn qb-btn-sm qb-btn-sand flex-1" data-admin-act="close-reset">取消</button>
-            <button type="button" class="qb-btn qb-btn-sm qb-btn-danger flex-1" data-admin-act="reset-next-step">下一步（二次确认）</button>
+            <button type="button" id="admin-reset-next-btn" class="qb-btn qb-btn-sm qb-btn-danger flex-1" data-admin-act="reset-next-step" disabled>下一步（${left}s）</button>
           </div>
         </div>
       </div>
     `;
+    const nextBtn = document.getElementById("admin-reset-next-btn");
+    resetCountdownTimer = setInterval(() => {
+      left -= 1;
+      if (!nextBtn || !document.body.contains(nextBtn)) {
+        clearResetCountdown();
+        return;
+      }
+      if (left <= 0) {
+        clearResetCountdown();
+        nextBtn.disabled = false;
+        nextBtn.textContent = "下一步（二次确认）";
+      } else {
+        nextBtn.textContent = `下一步（${left}s）`;
+      }
+    }, 1000);
   } else {
     root.innerHTML = `
       <div class="fixed inset-0 z-[180] bg-[#1E2433]/70 flex items-center justify-center p-4" data-admin-act="close-reset-bg">

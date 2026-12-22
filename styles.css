@@ -838,6 +838,40 @@ canvas.game-cv {
   background: var(--gold);
   border-color: var(--ink);
 }
+/* 手机端外层容器：左侧 4 项滑块 Dock + 右侧独立「更多」按钮（不参与滑块拖动） */
+.mobile-dock-bar {
+  display: none;
+  flex-shrink: 0;
+  z-index: 50;
+  background: var(--paper);
+  border-top: 2.5px solid var(--ink);
+  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  align-items: stretch;
+  gap: 4px;
+}
+.mobile-dock-bar .mobile-dock {
+  flex: 1 1 0;
+  min-width: 0;
+  border-top: none;
+  padding: 0;
+  background: transparent;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.mobile-dock-bar .dock-thumb {
+  top: 0;
+  bottom: 0;
+}
+.dock-more-standalone {
+  flex: 0 0 calc((100% - 16px) / 5);
+  max-width: 84px;
+  cursor: pointer;
+}
+.dock-more-standalone.active {
+  background: var(--gold);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+}
 
 /* 动效与提示 */
 @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
@@ -997,6 +1031,7 @@ canvas.game-cv {
   .mobile-chapter-btn { display: flex !important; flex-shrink: 0; padding: 8px 12px; font-size: 13.5px; min-height: 42px; margin-bottom: 6px; }
   .options-grid { grid-template-columns: 1fr; gap: 8px; }
   .opt-btn { min-height: 48px; padding: 10px 12px; font-size: 14.5px; }
+  .mobile-dock-bar { display: flex; }
   .mobile-dock { display: grid; }
   .game-touch-bar { display: flex; }
   /* 手机端弹窗升级为底部抽屉 Bottom Sheet */

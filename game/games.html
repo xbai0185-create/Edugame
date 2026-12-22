@@ -51,30 +51,6 @@
     .hub-section.is-active {
       display: flex;
     }
-    .hub-desktop-tabs {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .hub-tab-pill {
-      border: 2px solid var(--ink);
-      border-radius: 999px;
-      background: #FFFDF9;
-      color: var(--ink);
-      font-size: 12.5px;
-      font-weight: 900;
-      padding: 5px 12px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.08s ease;
-    }
-    .hub-tab-pill.active {
-      background: var(--gold);
-      box-shadow: 2px 2px 0 var(--ink);
-    }
-    .hub-tab-pill:active {
-      transform: translateY(1px);
-    }
     .admin-player-chip {
       border: 2px solid var(--ink);
       border-radius: 12px;
@@ -97,9 +73,6 @@
       .hub-dock {
         display: grid !important;
       }
-      .hub-desktop-tabs {
-        display: none !important;
-      }
     }
     @media (min-width: 769px) {
       .hub-dock {
@@ -120,7 +93,7 @@
 
   <!-- 已登录应用外壳 -->
   <div id="hub-shell" class="hub-shell hidden">
-    <!-- 顶部全局胶囊导航栏（复用 styles.css .topbar） -->
+    <!-- 顶部全局胶囊导航栏（与 index.html .topbar + #desktop-nav 果冻胶囊同步） -->
     <header class="topbar">
       <div class="topbar-inner">
         <a href="../index.html#/arcade" class="qb-btn qb-btn-xs qb-btn-sand no-underline hide-sm shrink-0">← 返回刷题</a>
@@ -130,6 +103,13 @@
           <span>游戏大厅</span>
           <span class="hide-sm text-xs font-bold text-[#5C6475]">QuestBoard</span>
         </a>
+
+        <!-- 桌面端导航链接容器（复用 styles.css .nav-track + .nav-btn + nav_drag.js 果冻胶囊） -->
+        <nav id="desktop-nav" class="hide-sm min-w-0 flex items-center gap-1 px-1 py-1.5 overflow-x-auto qb-scroll-x" aria-label="游戏大厅分页">
+          <button type="button" class="nav-btn active" data-hub-tab="games">选游戏</button>
+          <button type="button" class="nav-btn" data-hub-tab="packs">兑时间</button>
+          <button type="button" id="desktop-admin-tab" class="nav-btn hidden" data-hub-tab="admin">管理</button>
+        </nav>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <span class="qb-pill pill-gold" title="当前金币">🪙 <b id="hub-coin-val">0</b></span>
@@ -142,7 +122,7 @@
     <!-- 主视图挂载区（复用 .main-content + .view-fit + .qb-scroll） -->
     <main class="main-content max-w-[1360px] mx-auto">
       <div class="view-fit view-enter">
-        <!-- 紧凑固定标题/状态条 + 桌面端小分页标签 -->
+        <!-- 紧凑固定标题/状态条 -->
         <div class="view-head flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span id="hub-avatar-sm" class="avatar-chip w-8 h-8 text-base sm:hidden">🦊</span>
@@ -150,13 +130,6 @@
               <div class="font-black text-sm sm:text-base truncate">你好，<span id="hub-nickname">探险家</span></div>
               <div class="text-[11px] font-bold text-[#5C6475] truncate">大厅不计时 · 点「开始游戏」才扣除时长</div>
             </div>
-          </div>
-
-          <!-- 桌面端小分页切换栏 -->
-          <div class="hub-desktop-tabs" role="tablist" aria-label="游戏大厅分页">
-            <button type="button" class="hub-tab-pill active" data-hub-tab="games">🎮 选游戏</button>
-            <button type="button" class="hub-tab-pill" data-hub-tab="packs">⏱️ 兑时间</button>
-            <button type="button" id="desktop-admin-tab" class="hub-tab-pill hidden" data-hub-tab="admin">🛠️ 管理</button>
           </div>
 
           <a href="../index.html#/learn" class="qb-btn qb-btn-xs qb-btn-sand no-underline shrink-0">去赚金币</a>

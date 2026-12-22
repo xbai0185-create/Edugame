@@ -187,25 +187,29 @@ export function renderNav() {
     it => `<button class="nav-btn ${state.route === it.id ? "active" : ""}" data-act="go" data-route="${it.id}">${it.label}${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}</button>`
   );
 
-  // 通过“更多”进入的子页面需要让底部 Dock 的“更多”项保持高亮，避免滑块跳回“学习”
+  // 通过“更多”进入的子页面高亮右侧独立“更多”按钮，不参与滑块拖动
   const moreRoutes = new Set(["queue", "ranking", "profile", "admin"]);
   const dockItems = [
     { id: "learn", ic: "📚", label: "学习", active: state.route === "learn" },
     { id: "quests", ic: "📌", label: "委托板", badge: qCnt, active: state.route === "quests" },
     { id: "exam", ic: "📝", label: "组卷", active: state.route === "exam" },
-    { id: "arcade", ic: "🕹️", label: "游乐厅", active: state.route === "arcade" },
-    { id: "more", ic: "⋯", label: "更多", active: moreRoutes.has(state.route) }
+    { id: "arcade", ic: "🕹️", label: "游乐厅", active: state.route === "arcade" }
   ];
 
   syncNavContainer(
     document.getElementById("mobile-dock"),
     dockItems,
     ".dock-btn",
-    it => `<button class="dock-btn ${it.active ? "active" : ""}" data-act="${it.id === "more" ? "open-more" : "go"}" data-route="${it.id}">
+    it => `<button class="dock-btn ${it.active ? "active" : ""}" data-act="go" data-route="${it.id}">
       <span class="text-lg leading-none">${it.ic}</span><span class="dock-label">${it.label}</span>
       ${it.badge ? `<span class="dot-badge">${it.badge}</span>` : ""}
     </button>`
   );
+
+  const moreBtn = document.getElementById("mobile-more-btn");
+  if (moreBtn) {
+    moreBtn.classList.toggle("active", moreRoutes.has(state.route));
+  }
 }
 
 /** 根据当前路由分发渲染对应主视图，并按需启停计时器与游戏画布 */
