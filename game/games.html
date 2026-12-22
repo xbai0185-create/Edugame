@@ -26,7 +26,13 @@
       overflow: hidden;
     }
     .hub-dock {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hub-dock .dock-btn {
+      -webkit-user-drag: none;
     }
     .hub-pack-btn {
       min-height: 60px;
@@ -37,7 +43,7 @@
     }
     @media (max-width: 768px) {
       .hub-dock {
-        display: grid;
+        display: grid !important;
       }
       /* 手机端按底部 Dock Tab 切换区块，减少长页面滑动 */
       .hub-section {
@@ -141,10 +147,10 @@
         <span class="text-lg leading-none">⏱️</span>
         <span class="dock-label">兑时间</span>
       </button>
-      <a href="../index.html#/arcade" class="dock-btn no-underline" data-tab="back">
+      <button type="button" class="dock-btn" data-tab="back" data-hub-act="go-home">
         <span class="text-lg leading-none">🏠</span>
         <span class="dock-label">回刷题</span>
-      </a>
+      </button>
     </nav>
   </div>
 

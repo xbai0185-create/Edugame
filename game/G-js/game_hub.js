@@ -181,7 +181,9 @@ function bindEvents() {
     const btn = ev.target.closest("[data-hub-act]");
     if (!btn) return;
     const act = btn.dataset.hubAct;
-    if (act === "buy-pack") {
+    if (act === "go-home") {
+      window.location.href = "../index.html#/arcade";
+    } else if (act === "buy-pack") {
       buyPack(btn.dataset.pid);
     } else if (act === "go-packs") {
       switchHubTab("packs");
@@ -232,6 +234,9 @@ async function initHub() {
         document.getElementById("hub-shell").classList.remove("hidden");
         switchHubTab(hubState.tab);
         renderHub();
+        // 确保底部果冻胶囊滑块在 #hub-shell 显示后立即完成尺寸测量并显现
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+        setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
       } catch (err) {
         console.warn("[Hub load err]", err);
         toast("读取账号存档失败，请刷新重试", "bad");
