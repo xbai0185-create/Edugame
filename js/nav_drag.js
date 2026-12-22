@@ -107,7 +107,9 @@
     }
 
     function getButtons() {
-      return Array.from(trackEl.querySelectorAll(btnSelector));
+      return Array.from(trackEl.querySelectorAll(btnSelector)).filter(
+        (el) => !el.classList.contains('hidden') && el.offsetParent !== null
+      );
     }
 
     function markButtons() {
