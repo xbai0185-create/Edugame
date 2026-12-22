@@ -104,11 +104,10 @@
           <span class="hide-sm text-xs font-bold text-[#5C6475]">QuestBoard</span>
         </a>
 
-        <!-- 桌面端导航链接容器（复用 styles.css .nav-track + .nav-btn + nav_drag.js 果冻胶囊） -->
-        <nav id="desktop-nav" class="hide-sm min-w-0 flex items-center gap-1 px-1 py-1.5 overflow-x-auto qb-scroll-x" aria-label="游戏大厅分页">
+        <!-- 桌面端导航链接容器（复用 styles.css .nav-track + .nav-btn + nav_drag.js 果冻胶囊；管理员「管理」按钮由 game_hub.js 动态挂载） -->
+        <nav id="desktop-nav" class="hide-sm min-w-0 flex items-center gap-1 px-1 py-1.5" aria-label="游戏大厅分页">
           <button type="button" class="nav-btn active" data-hub-tab="games">选游戏</button>
           <button type="button" class="nav-btn" data-hub-tab="packs">兑时间</button>
-          <button type="button" id="desktop-admin-tab" class="nav-btn hidden" data-hub-tab="admin">管理</button>
         </nav>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -177,7 +176,7 @@
       </div>
     </main>
 
-    <!-- 手机端底部 Dock（复用 styles.css .mobile-dock + nav_drag.js 可拖动果冻胶囊） -->
+    <!-- 手机端底部 Dock（复用 styles.css .mobile-dock + nav_drag.js 可拖动果冻胶囊；管理员「管理」按钮由 game_hub.js 动态挂载） -->
     <nav id="mobile-dock" class="mobile-dock hub-dock" aria-label="游戏大厅导航">
       <button type="button" class="dock-btn active" data-tab="games" data-hub-tab="games">
         <span class="text-lg leading-none">🎮</span>
@@ -186,10 +185,6 @@
       <button type="button" class="dock-btn" data-tab="packs" data-hub-tab="packs">
         <span class="text-lg leading-none">⏱️</span>
         <span class="dock-label">兑时间</span>
-      </button>
-      <button type="button" id="dock-admin-btn" class="dock-btn hidden" data-tab="admin" data-hub-tab="admin">
-        <span class="text-lg leading-none">🛠️</span>
-        <span class="dock-label">管理</span>
       </button>
       <button type="button" class="dock-btn" data-tab="back" data-hub-act="go-home">
         <span class="text-lg leading-none">🏠</span>

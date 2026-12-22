@@ -107,16 +107,36 @@ function switchHubTab(tab) {
 }
 
 function syncAdminChrome() {
-  const desktopAdminTab = document.getElementById("desktop-admin-tab");
-  const dockAdmin = document.getElementById("dock-admin-btn");
+  const desktopNav = document.getElementById("desktop-nav");
   const dock = document.getElementById("mobile-dock");
+  let desktopAdminTab = document.getElementById("desktop-admin-tab");
+  let dockAdmin = document.getElementById("dock-admin-btn");
+
   if (hubState.isAdmin) {
-    desktopAdminTab?.classList.remove("hidden");
-    dockAdmin?.classList.remove("hidden");
+    if (desktopNav && !desktopAdminTab) {
+      desktopAdminTab = document.createElement("button");
+      desktopAdminTab.type = "button";
+      desktopAdminTab.id = "desktop-admin-tab";
+      desktopAdminTab.className = "nav-btn" + (hubState.tab === "admin" ? " active" : "");
+      desktopAdminTab.dataset.hubTab = "admin";
+      desktopAdminTab.textContent = "管理";
+      desktopNav.appendChild(desktopAdminTab);
+    }
+    if (dock && !dockAdmin) {
+      dockAdmin = document.createElement("button");
+      dockAdmin.type = "button";
+      dockAdmin.id = "dock-admin-btn";
+      dockAdmin.className = "dock-btn" + (hubState.tab === "admin" ? " active" : "");
+      dockAdmin.dataset.tab = "admin";
+      dockAdmin.dataset.hubTab = "admin";
+      dockAdmin.innerHTML = `<span class="text-lg leading-none">🛠️</span><span class="dock-label">管理</span>`;
+      const backBtn = dock.querySelector('[data-tab="back"]');
+      dock.insertBefore(dockAdmin, backBtn || null);
+    }
     dock?.classList.add("is-admin");
   } else {
-    desktopAdminTab?.classList.add("hidden");
-    dockAdmin?.classList.add("hidden");
+    desktopAdminTab?.remove();
+    dockAdmin?.remove();
     dock?.classList.remove("is-admin");
   }
 }

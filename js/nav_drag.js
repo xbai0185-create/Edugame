@@ -236,7 +236,7 @@
       const hoverIdx = findNearest(localCoord, metrics);
       const hoverM = metrics[hoverIdx];
       const rawPos = dragging ? thumbStartPos + (localCoord - startPos) : hoverM.pos;
-      const clampedMax = lastM.pos + lastM.size - hoverM.size;
+      const clampedMax = Math.max(minPos, lastM.pos + lastM.size - hoverM.size);
       const outOfBounds = rawPos < minPos || rawPos > clampedMax;
 
       const baseLimit = getOvershootLimit(trackEl);
