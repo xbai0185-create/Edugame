@@ -768,10 +768,10 @@ canvas.game-cv {
   z-index: 50;
   background: var(--paper);
   border-top: 2.5px solid var(--ink);
-  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  padding: 5px 8px calc(7px + env(safe-area-inset-bottom));
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
-  overflow: hidden;
+  overflow: visible;
   touch-action: none;
   user-select: none;
 }
@@ -779,7 +779,7 @@ canvas.game-cv {
   position: absolute;
   z-index: 1;
   top: 5px;
-  bottom: calc(5px + env(safe-area-inset-bottom));
+  bottom: calc(7px + env(safe-area-inset-bottom));
   left: 0;
   opacity: 0;
   border: 2px solid var(--ink);
@@ -845,25 +845,28 @@ canvas.game-cv {
   z-index: 50;
   background: var(--paper);
   border-top: 2.5px solid var(--ink);
-  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
   align-items: stretch;
-  gap: 4px;
+  gap: 8px;
 }
 .mobile-dock-bar .mobile-dock {
   flex: 1 1 0;
   min-width: 0;
+  z-index: 1;
   border-top: none;
   padding: 0;
   background: transparent;
+  overflow: visible;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .mobile-dock-bar .dock-thumb {
-  top: 0;
-  bottom: 0;
+  top: 2px;
+  bottom: 2px;
 }
 .dock-more-standalone {
-  flex: 0 0 calc((100% - 16px) / 5);
+  flex: 0 0 calc((100% - 24px) / 5);
   max-width: 84px;
+  z-index: 2;
   cursor: pointer;
 }
 .dock-more-standalone.active {
@@ -871,6 +874,31 @@ canvas.game-cv {
   border-color: var(--ink);
   box-shadow: 2px 2px 0 var(--ink);
   color: var(--ink);
+}
+/* 手机端「更多」可上下滑动抽屉 */
+.qb-drawer-overlay {
+  transition: background-color 0.22s ease;
+}
+.qb-drawer-card {
+  will-change: transform;
+}
+.qb-drawer-grab {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.qb-drawer-grab:active {
+  cursor: grabbing;
+}
+.qb-drawer-card .qb-sheet-handle {
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(30, 36, 51, 0.26);
+  margin: 10px auto 2px;
+  flex-shrink: 0;
 }
 
 /* 动效与提示 */

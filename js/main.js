@@ -367,9 +367,125 @@ export function openModal(title, bodyHtml, widthClass) {
   </div>`;
 }
 
+/** 打开底部可上下滑动抽屉（无关闭按钮：点击遮罩或向下滑动退出） */
+export function openDrawer(title, bodyHtml) {
+  const root = document.getElementById("modal-root");
+  if (!root) return;
+  root.innerHTML = `<div class="qb-modal-overlay qb-drawer-overlay fixed inset-0 z-[100] bg-[#1E2433]/55 flex items-end justify-center p-0" data-act="modal-bg">
+    <div class="qb-card qb-modal-card qb-drawer-card w-full max-w-md max-h-[88dvh] flex flex-col bg-[#FFFDF9] overflow-hidden">
+      <div class="qb-drawer-grab shrink-0">
+        <div class="qb-sheet-handle" aria-hidden="true"></div>
+        <div class="flex items-center justify-center gap-2 px-5 pt-2 pb-3 border-b-2 border-[#F3EAD8]">
+          <h3 class="text-base font-black m-0">${esc(title)}</h3>
+        </div>
+      </div>
+      <div class="qb-drawer-body flex-1 min-h-0 qb-scroll p-5 pt-4">${bodyHtml}</div>
+    </div>
+  </div>`;
+
+  const overlay = root.querySelector(".qb-drawer-overlay");
+  const card = root.querySelector(".qb-drawer-card");
+  const body = root.querySelector(".qb-drawer-body");
+  if (!overlay || !card) return;
+
+  let startY = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let velY = 0;
+  let dy = 0;
+  let dragging = false;
+  let pointerId = null;
+
+  const onDown = (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    // 在内容区拖动时，若内容尚未滚回顶部则优先滚动内容
+    const inBody = body && body.contains(e.target);
+    if (inBody && body.scrollTop > 0) return;
+    pointerId = e.pointerId;
+    startY = e.clientY;
+    lastY = e.clientY;
+    lastT = performance.now();
+    velY = 0;
+    dy = 0;
+    dragging = false;
+  };
+
+  const onMove = (e) => {
+    if (pointerId === null || e.pointerId !== pointerId) return;
+    const rawDy = e.clientY - startY;
+    if (!dragging && Math.abs(rawDy) < 6) return;
+
+    const inBody = body && body.contains(e.target);
+    if (!dragging && inBody && rawDy < 0 && body.scrollHeight > body.clientHeight) {
+      pointerId = null;
+      return;
+    }
+
+    dragging = true;
+    const now = performance.now();
+    const dt = Math.max(8, now - lastT);
+    velY = (e.clientY - lastY) / dt;
+    lastY = e.clientY;
+    lastT = now;
+
+    // 向下 1:1 跟随，向上带果冻弹性阻尼
+    dy = rawDy >= 0 ? rawDy : -28 * Math.tanh(-rawDy / 90);
+    card.style.transition = "none";
+    card.style.transform = `translate3d(0, ${dy}px, 0)`;
+    if (rawDy >= 0) {
+      const fade = Math.max(0.15, 0.55 * (1 - Math.min(1, rawDy / 320)));
+      overlay.style.transition = "none";
+      overlay.style.backgroundColor = `rgba(30, 36, 51, ${fade.toFixed(3)})`;
+    }
+  };
+
+  const onUp = (e) => {
+    if (pointerId === null || (e && e.pointerId !== pointerId)) return;
+    const wasDragging = dragging;
+    const finalDy = dy;
+    const finalVel = velY;
+    pointerId = null;
+    dragging = false;
+
+    if (!wasDragging) return;
+
+    if (finalDy > 85 || (finalDy > 30 && finalVel > 0.55)) {
+      card.style.transition = "transform 0.22s cubic-bezier(0.32, 0, 0.67, 0)";
+      card.style.transform = "translate3d(0, 100%, 0)";
+      overlay.style.transition = "background-color 0.22s ease";
+      overlay.style.backgroundColor = "rgba(30, 36, 51, 0)";
+      setTimeout(() => {
+        if (root.contains(overlay)) closeModal();
+      }, 210);
+    } else {
+      card.style.transition = "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)";
+      card.style.transform = "translate3d(0, 0, 0)";
+      overlay.style.transition = "background-color 0.24s ease";
+      overlay.style.backgroundColor = "rgba(30, 36, 51, 0.55)";
+    }
+  };
+
+  card.addEventListener("pointerdown", onDown);
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+
+  overlay._cleanupDrawer = () => {
+    card.removeEventListener("pointerdown", onDown);
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+  };
+}
+
 export function closeModal() {
   const root = document.getElementById("modal-root");
-  if (root) root.innerHTML = "";
+  if (!root) return;
+  const overlay = root.querySelector(".qb-drawer-overlay");
+  if (overlay && typeof overlay._cleanupDrawer === "function") {
+    overlay._cleanupDrawer();
+  }
+  root.innerHTML = "";
 }
 
 /** 打开带回调的确认弹窗（替代浏览器原生 confirm） */
@@ -1191,7 +1307,7 @@ document.addEventListener("click", async e => {
   }
   if (act === "open-more") {
     const isAdmin = state.profile && state.profile.role === "admin";
-    openModal("更多功能", `<div class="grid grid-cols-2 gap-2.5">
+    openDrawer("更多功能", `<div class="grid grid-cols-2 gap-2.5">
       <button class="qb-btn qb-btn-sand" data-act="go" data-route="queue">📋 学习队列</button>
       <button class="qb-btn qb-btn-sand" data-act="go" data-route="ranking">🏆 排行榜</button>
       <button class="qb-btn qb-btn-sand" data-act="go" data-route="profile">👤 个人中心</button>
