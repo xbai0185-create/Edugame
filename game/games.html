@@ -31,6 +31,9 @@
       user-select: none;
       -webkit-user-select: none;
     }
+    .hub-dock.is-admin {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
     .hub-dock .dock-btn {
       -webkit-user-drag: none;
     }
@@ -40,6 +43,24 @@
     }
     .hub-start-btn {
       min-height: 40px;
+    }
+    .admin-player-chip {
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: #FFFDF9;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .admin-player-chip.active {
+      background: var(--gold);
+      box-shadow: 2px 2px 0 var(--ink);
     }
     @media (max-width: 768px) {
       .hub-dock {
@@ -59,6 +80,9 @@
       }
       .hub-section {
         display: flex;
+      }
+      #sec-admin.admin-hidden {
+        display: none !important;
       }
     }
   </style>
@@ -87,6 +111,7 @@
         </a>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" id="hub-admin-jump" class="qb-btn qb-btn-xs qb-btn-plum hide-sm hidden shrink-0" data-hub-act="jump-admin">🛠️ 管理</button>
           <span class="qb-pill pill-gold" title="当前金币">🪙 <b id="hub-coin-val">0</b></span>
           <span class="qb-pill pill-teal" title="大厅不计时">⏱️ <b id="hub-time-val">00:00</b></span>
           <div id="hub-avatar" class="avatar-chip hide-sm" title="当前账号">🦊</div>
@@ -133,6 +158,20 @@
               <div id="hub-packs" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
             </div>
           </section>
+
+          <!-- 区块 3：游戏专属管理员后台（仅 role === "admin" 可见，与 index.html 完全独立） -->
+          <section id="sec-admin" class="hub-section admin-hidden flex-col gap-2.5">
+            <div class="qb-card p-3.5 sm:p-4 bg-[#F0EAFA] flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <h2 class="text-sm sm:text-base font-black m-0">🛠️ 游戏数据管理（仅管理员）</h2>
+                  <div class="text-xs font-bold text-[#5C6475] mt-0.5">独立存放于游戏大厅，可直接调整玩家数值或双重确认重置存档。</div>
+                </div>
+                <button type="button" class="qb-btn qb-btn-xs qb-btn-sand shrink-0" data-admin-act="reload-users">🔄 刷新玩家</button>
+              </div>
+              <div id="hub-admin-body" class="flex flex-col gap-3"></div>
+            </div>
+          </section>
         </div>
       </div>
     </main>
@@ -147,6 +186,10 @@
         <span class="text-lg leading-none">⏱️</span>
         <span class="dock-label">兑时间</span>
       </button>
+      <button type="button" id="dock-admin-btn" class="dock-btn hidden" data-tab="admin" data-hub-tab="admin">
+        <span class="text-lg leading-none">🛠️</span>
+        <span class="dock-label">管理</span>
+      </button>
       <button type="button" class="dock-btn" data-tab="back" data-hub-act="go-home">
         <span class="text-lg leading-none">🏠</span>
         <span class="dock-label">回刷题</span>
@@ -154,6 +197,8 @@
     </nav>
   </div>
 
+  <!-- 管理员双重确认弹窗 -->
+  <div id="admin-modal-root"></div>
   <div id="toast-root" class="fixed top-20 right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
   <script type="module" src="./G-js/game_hub.js"></script>
   <script src="../js/nav_drag.js" defer></script>
