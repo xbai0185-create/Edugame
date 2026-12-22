@@ -44,6 +44,37 @@
     .hub-start-btn {
       min-height: 40px;
     }
+    /* 桌面端与手机端统一：只显示当前选中的小分页 */
+    .hub-section {
+      display: none;
+    }
+    .hub-section.is-active {
+      display: flex;
+    }
+    .hub-desktop-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hub-tab-pill {
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: #FFFDF9;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 5px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease;
+    }
+    .hub-tab-pill.active {
+      background: var(--gold);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .hub-tab-pill:active {
+      transform: translateY(1px);
+    }
     .admin-player-chip {
       border: 2px solid var(--ink);
       border-radius: 12px;
@@ -66,22 +97,12 @@
       .hub-dock {
         display: grid !important;
       }
-      /* 手机端按底部 Dock Tab 切换区块，减少长页面滑动 */
-      .hub-section {
-        display: none;
-      }
-      .hub-section.is-active {
-        display: flex;
+      .hub-desktop-tabs {
+        display: none !important;
       }
     }
     @media (min-width: 769px) {
       .hub-dock {
-        display: none;
-      }
-      .hub-section {
-        display: flex;
-      }
-      #sec-admin.admin-hidden {
         display: none !important;
       }
     }
@@ -111,7 +132,6 @@
         </a>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button type="button" id="hub-admin-jump" class="qb-btn qb-btn-xs qb-btn-plum hide-sm hidden shrink-0" data-hub-act="jump-admin">🛠️ 管理</button>
           <span class="qb-pill pill-gold" title="当前金币">🪙 <b id="hub-coin-val">0</b></span>
           <span class="qb-pill pill-teal" title="大厅不计时">⏱️ <b id="hub-time-val">00:00</b></span>
           <div id="hub-avatar" class="avatar-chip hide-sm" title="当前账号">🦊</div>
@@ -122,8 +142,8 @@
     <!-- 主视图挂载区（复用 .main-content + .view-fit + .qb-scroll） -->
     <main class="main-content max-w-[1360px] mx-auto">
       <div class="view-fit view-enter">
-        <!-- 紧凑固定标题/状态条 -->
-        <div class="view-head flex items-center justify-between gap-2">
+        <!-- 紧凑固定标题/状态条 + 桌面端小分页标签 -->
+        <div class="view-head flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span id="hub-avatar-sm" class="avatar-chip w-8 h-8 text-base sm:hidden">🦊</span>
             <div class="min-w-0">
@@ -131,12 +151,20 @@
               <div class="text-[11px] font-bold text-[#5C6475] truncate">大厅不计时 · 点「开始游戏」才扣除时长</div>
             </div>
           </div>
+
+          <!-- 桌面端小分页切换栏 -->
+          <div class="hub-desktop-tabs" role="tablist" aria-label="游戏大厅分页">
+            <button type="button" class="hub-tab-pill active" data-hub-tab="games">🎮 选游戏</button>
+            <button type="button" class="hub-tab-pill" data-hub-tab="packs">⏱️ 兑时间</button>
+            <button type="button" id="desktop-admin-tab" class="hub-tab-pill hidden" data-hub-tab="admin">🛠️ 管理</button>
+          </div>
+
           <a href="../index.html#/learn" class="qb-btn qb-btn-xs qb-btn-sand no-underline shrink-0">去赚金币</a>
         </div>
 
         <!-- 唯一可滚动内容容器 -->
         <div class="flex-1 min-h-0 qb-scroll flex flex-col gap-3 sm:gap-4 pr-0.5 pb-2">
-          <!-- 区块 1：选游戏 -->
+          <!-- 小分页 1：选游戏 -->
           <section id="sec-games" class="hub-section is-active flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2 px-0.5">
               <h2 class="text-sm sm:text-base font-black m-0">🎮 选择游戏（开始才计时）</h2>
@@ -145,7 +173,7 @@
             <div id="hub-games" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
           </section>
 
-          <!-- 区块 2：用金币兑时间 -->
+          <!-- 小分页 2：用金币兑时间 -->
           <section id="sec-packs" class="hub-section flex-col gap-2.5">
             <div class="qb-card p-3.5 sm:p-4 bg-[#FFF6DC] flex flex-col gap-3">
               <div class="flex items-center justify-between gap-2">
@@ -159,13 +187,13 @@
             </div>
           </section>
 
-          <!-- 区块 3：游戏专属管理员后台（仅 role === "admin" 可见，与 index.html 完全独立） -->
-          <section id="sec-admin" class="hub-section admin-hidden flex-col gap-2.5">
+          <!-- 小分页 3：游戏专属管理员后台（仅 role === "admin" 可见，不单独建 HTML 文件） -->
+          <section id="sec-admin" class="hub-section flex-col gap-2.5">
             <div class="qb-card p-3.5 sm:p-4 bg-[#F0EAFA] flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
                   <h2 class="text-sm sm:text-base font-black m-0">🛠️ 游戏数据管理（仅管理员）</h2>
-                  <div class="text-xs font-bold text-[#5C6475] mt-0.5">独立存放于游戏大厅，可直接调整玩家数值或双重确认重置存档。</div>
+                  <div class="text-xs font-bold text-[#5C6475] mt-0.5">可直接增减玩家数值，或经过双重确认重置存档。</div>
                 </div>
                 <button type="button" class="qb-btn qb-btn-xs qb-btn-sand shrink-0" data-admin-act="reload-users">🔄 刷新玩家</button>
               </div>

@@ -1,10 +1,10 @@
 /* =====================================================================
  * QuestBoard 智币棋盘 · G-js/game_hub.js
- * 独立游戏大厅逻辑 + 独立游戏管理员后台（不与 index.html 混合）：
- * 1) 延续主站 Firebase Auth 登录态与 Firestore users/{uid}
- * 2) 大厅内兑换游玩时间只累加 playTimeSec，绝对不开始倒计时
- * 3) 点击「开始游戏」才带着 ?autostart=1 进入对应游戏页开始计时
- * 4) 仅 role === "admin" 可见游戏管理面板：增减数值 & 双重确认重置资料
+ * 游戏大厅 + 内嵌「管理」小分页（不新增 HTML 文件，不与 index.html 混合）：
+ * 1) 桌面端与手机端统一按小分页切换：选游戏 / 兑时间 / 管理（仅管理员可见）
+ * 2) 延续主站 Firebase Auth 登录态与 Firestore users/{uid}
+ * 3) 大厅内兑换游玩时间只累加 playTimeSec，绝对不开始倒计时
+ * 4) 仅 role === "admin" 可进入管理分页：增减数值 & 双重确认重置资料
  * ===================================================================== */
 
 import { firebaseConfig, FB_SDK_BASE } from "../../js/data.js";
@@ -107,20 +107,16 @@ function switchHubTab(tab) {
 }
 
 function syncAdminChrome() {
-  const secAdmin = document.getElementById("sec-admin");
+  const desktopAdminTab = document.getElementById("desktop-admin-tab");
   const dockAdmin = document.getElementById("dock-admin-btn");
-  const jumpBtn = document.getElementById("hub-admin-jump");
   const dock = document.getElementById("mobile-dock");
-
   if (hubState.isAdmin) {
-    secAdmin?.classList.remove("admin-hidden");
+    desktopAdminTab?.classList.remove("hidden");
     dockAdmin?.classList.remove("hidden");
-    jumpBtn?.classList.remove("hidden");
     dock?.classList.add("is-admin");
   } else {
-    secAdmin?.classList.add("admin-hidden");
+    desktopAdminTab?.classList.add("hidden");
     dockAdmin?.classList.add("hidden");
-    jumpBtn?.classList.add("hidden");
     dock?.classList.remove("is-admin");
   }
 }
@@ -208,7 +204,7 @@ function renderHub() {
 }
 
 // ---------------------------------------------------------------------------
-// 独立游戏管理员后台（仅 role === "admin" 可访问）
+// 内嵌「管理」小分页（仅 role === "admin" 可见）
 // ---------------------------------------------------------------------------
 async function loadAdminUsers() {
   if (!hubState.isAdmin || !fb || !db) return;
@@ -217,9 +213,7 @@ async function loadAdminUsers() {
   try {
     const snap = await fb.getDocs(fb.collection(db, "users"));
     const list = [];
-    snap.forEach(d => {
-      list.push(Object.assign({ uid: d.id }, d.data()));
-    });
+    snap.forEach(d => list.push(Object.assign({ uid: d.id }, d.data())));
     list.sort((a, b) => {
       if (a.uid === hubState.uid) return -1;
       if (b.uid === hubState.uid) return 1;
@@ -231,7 +225,7 @@ async function loadAdminUsers() {
     }
   } catch (err) {
     console.warn("[Admin load users err]", err);
-    toast("读取玩家列表失败（请确认 Firestore 规则已允许管理员读取 users）", "bad");
+    toast("读取玩家列表失败（请确认 Firestore 管理员权限）", "bad");
   } finally {
     hubState.adminLoading = false;
     renderAdminPanel();
@@ -300,9 +294,7 @@ function renderAdminPanel() {
           </div>
         </div>
 
-        <!-- 数值增减区 -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          <!-- 金币 -->
           <div class="p-2.5 rounded-xl border-2 border-[#1E2433] bg-[#FFF6DC] flex flex-col gap-2">
             <div class="text-xs font-black">🪙 金币调整（当前：${tCoins}）</div>
             <div class="flex flex-wrap gap-1.5">
@@ -314,7 +306,6 @@ function renderAdminPanel() {
             </div>
           </div>
 
-          <!-- 游玩时间 -->
           <div class="p-2.5 rounded-xl border-2 border-[#1E2433] bg-[#E5F5F2] flex flex-col gap-2">
             <div class="text-xs font-black">⏱️ 游玩时间（当前：${formatTime(tTime)}）</div>
             <div class="flex flex-wrap gap-1.5">
@@ -326,7 +317,6 @@ function renderAdminPanel() {
             </div>
           </div>
 
-          <!-- 星露 & 等级 -->
           <div class="p-2.5 rounded-xl border-2 border-[#1E2433] bg-[#F0EAFA] flex flex-col gap-2">
             <div class="text-xs font-black">💧 星露调整（当前：${tDew}）</div>
             <div class="flex flex-wrap gap-1.5">
@@ -338,7 +328,6 @@ function renderAdminPanel() {
             </div>
           </div>
 
-          <!-- 等级与四维状态 -->
           <div class="p-2.5 rounded-xl border-2 border-[#1E2433] bg-[#FDECE7] flex flex-col gap-2">
             <div class="text-xs font-black">⭐ 等级 Lv.${tLv} · 四维（饿${tHunger}/净${tClean}/心${tMood}/力${tEnergy}）</div>
             <div class="flex flex-wrap gap-1.5">
@@ -350,7 +339,6 @@ function renderAdminPanel() {
           </div>
         </div>
 
-        <!-- 危险操作：重置资料（必须双重确认） -->
         <div class="p-2.5 rounded-xl border-2 border-dashed border-[#D64545] bg-[#FDEAEA] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div class="text-xs font-black text-[#8C1F1F]">⚠️ 危险操作：重置将无法撤销，需经过双重确认</div>
           <div class="flex flex-wrap gap-2">
@@ -396,10 +384,8 @@ function renderResetModal() {
   const root = document.getElementById("admin-modal-root");
   if (!root) return;
   const m = hubState.resetModal;
-  if (!m) {
-    root.innerHTML = "";
-    return;
-  }
+  if (!m) { root.innerHTML = ""; return; }
+
   const desc = m.type === "town"
     ? "将重置该玩家的智币小屋（宠物、四维状态、服装、花盆、星露、等级、引导进度全部恢复初始），保留主站金币与游玩时间。"
     : "将该玩家的剩余游玩时间直接清零（00:00）。";
@@ -596,15 +582,10 @@ function bindEvents() {
     const act = btn.dataset.hubAct;
     if (act === "go-home") {
       window.location.href = "../index.html#/arcade";
-    } else if (act === "jump-admin") {
-      if (!hubState.isAdmin) return;
-      switchHubTab("admin");
-      document.getElementById("sec-admin")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } else if (act === "buy-pack") {
       buyPack(btn.dataset.pid);
     } else if (act === "go-packs") {
       switchHubTab("packs");
-      document.getElementById("sec-packs")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       toast("先用金币兑换时间，再回来点击开始游戏！", "gold");
     } else if (act === "start-game") {
       if (hubState.playTimeSec <= 0) {
