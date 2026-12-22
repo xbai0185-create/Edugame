@@ -72,13 +72,13 @@
     <!-- 顶部全局胶囊导航栏（复用 styles.css .topbar） -->
     <header class="topbar">
       <div class="topbar-inner">
+        <a href="../index.html#/arcade" class="qb-btn qb-btn-xs qb-btn-sand no-underline hide-sm shrink-0">← 返回刷题</a>
+
         <a href="../index.html#/arcade" class="flex items-center gap-2 font-black text-[15px] sm:text-[17px] tracking-tight no-underline shrink-0">
           <span class="w-8 h-8 rounded-[9px] bg-[#F4B942] border-[2.5px] border-[#1E2433] flex items-center justify-center text-base shrink-0">🎮</span>
           <span>游戏大厅</span>
           <span class="hide-sm text-xs font-bold text-[#5C6475]">QuestBoard</span>
         </a>
-
-        <a href="../index.html#/arcade" class="qb-btn qb-btn-xs qb-btn-sand no-underline hide-sm shrink-0">← 返回刷题</a>
 
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <span class="qb-pill pill-gold" title="当前金币">🪙 <b id="hub-coin-val">0</b></span>
@@ -131,17 +131,17 @@
       </div>
     </main>
 
-    <!-- 手机端底部 Dock（复用 styles.css .mobile-dock） -->
-    <nav class="mobile-dock hub-dock" aria-label="游戏大厅导航">
-      <button type="button" class="dock-btn active" data-hub-tab="games">
+    <!-- 手机端底部 Dock（复用 styles.css .mobile-dock + nav_drag.js 可拖动果冻胶囊） -->
+    <nav id="mobile-dock" class="mobile-dock hub-dock" aria-label="游戏大厅导航">
+      <button type="button" class="dock-btn active" data-tab="games" data-hub-tab="games">
         <span class="text-lg leading-none">🎮</span>
         <span class="dock-label">选游戏</span>
       </button>
-      <button type="button" class="dock-btn" data-hub-tab="packs">
+      <button type="button" class="dock-btn" data-tab="packs" data-hub-tab="packs">
         <span class="text-lg leading-none">⏱️</span>
         <span class="dock-label">兑时间</span>
       </button>
-      <a href="../index.html#/arcade" class="dock-btn no-underline">
+      <a href="../index.html#/arcade" class="dock-btn no-underline" data-tab="back">
         <span class="text-lg leading-none">🏠</span>
         <span class="dock-label">回刷题</span>
       </a>
@@ -150,5 +150,6 @@
 
   <div id="toast-root" class="fixed top-20 right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
   <script type="module" src="./G-js/game_hub.js"></script>
+  <script src="../js/nav_drag.js" defer></script>
 </body>
 </html>
